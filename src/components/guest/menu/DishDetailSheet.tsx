@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Clock, Flame } from 'lucide-react';
+import { Clock, Flame, Minus, Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/sheet';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { MAX_LINE_QUANTITY, MAX_NOTE_LENGTH } from '@/store/cart';
 import { DishImage } from './DishImage';
 import { MenuBadge } from './MenuBadge';
 import {
@@ -27,7 +28,7 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   currency: string;
-  /** A3 wires this to the Zustand cart. While undefined, the button stays disabled. */
+  /** Called with the guest's choices. While undefined, the button stays disabled. */
   onAddToCart?: (selection: DishSelection) => void;
 };
 
@@ -77,7 +78,9 @@ function OptionButton({
       className={cn(
         'rounded-lg border px-3 py-2.5 text-sm transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        selected ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'hover:bg-muted',
+        selected
+          ? 'border-primary bg-primary/5 ring-1 ring-primary'
+          : 'hover:bg-muted',
         className
       )}
     >
@@ -97,9 +100,12 @@ function DishDetailBody({
 }) {
   const [size, setSize] = useState<string | undefined>(dish.sizes[0]?.label);
   const [spice, setSpice] = useState<string | undefined>(dish.spiceLevels[0]);
+  const [notes, setNotes] = useState('');
+  const [quantity, setQuantity] = useState(1);
 
   const selectedSize = dish.sizes.find((s) => s.label === size);
   const unitPrice = selectedSize ? selectedSize.price : dish.price;
+  const lineTotal = unitPrice * quantity;
   const canAdd = dish.available && Boolean(onAddToCart);
 
   return (
@@ -119,9 +125,7 @@ function DishDetailBody({
               {formatMoney(unitPrice, currency)}
             </span>
           </div>
-          <SheetDescription
-            className={dish.description ? undefined : 'sr-only'}
-          >
+          <SheetDescription className={dish.description ? undefined : 'sr-only'}>
             {dish.description || `Details for ${dish.name}`}
           </SheetDescription>
           {dish.prepTimeMinutes ? (
@@ -142,7 +146,11 @@ function DishDetailBody({
             <h4 id="dish-sizes" className="mb-2 text-sm font-medium">
               Size
             </h4>
-            <div role="radiogroup" aria-labelledby="dish-sizes" className="grid gap-2">
+            <div
+              role="radiogroup"
+              aria-labelledby="dish-sizes"
+              className="grid gap-2"
+            >
               {dish.sizes.map((s) => (
                 <OptionButton
                   key={s.label}
@@ -207,22 +215,83 @@ function DishDetailBody({
           </p>
         </section>
 
+        <section>
+          <label htmlFor="dish-notes" className="mb-2 block text-sm font-medium">
+            Special requests <span className="font-normal text-muted-foreground">(optional)</span>
+          </label>
+          <textarea
+            id="dish-notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            maxLength={MAX_NOTE_LENGTH}
+            rows={2}
+            placeholder="e.g. no onions, sauce on the side"
+            className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+          />
+          <p className="mt-1 text-right text-xs text-muted-foreground">
+            {notes.length}/{MAX_NOTE_LENGTH}
+          </p>
+        </section>
+
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm font-medium">Quantity</span>
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-10 w-10"
+              aria-label="Decrease quantity"
+              disabled={quantity <= 1}
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+            >
+              <Minus className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <span
+              className="w-6 text-center text-base font-semibold tabular-nums"
+              aria-live="polite"
+            >
+              {quantity}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-10 w-10"
+              aria-label="Increase quantity"
+              disabled={quantity >= MAX_LINE_QUANTITY}
+              onClick={() =>
+                setQuantity((q) => Math.min(MAX_LINE_QUANTITY, q + 1))
+              }
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+
         <div className="space-y-2 pt-1">
           <Button
             size="lg"
             className="w-full"
             disabled={!canAdd}
             onClick={() =>
-              onAddToCart?.({ dish, size, spice, unitPrice })
+              onAddToCart?.({
+                dish,
+                size,
+                spice,
+                notes: notes.trim() || undefined,
+                quantity,
+                unitPrice,
+              })
             }
           >
             {dish.available
-              ? `Add to cart · ${formatMoney(unitPrice, currency)}`
+              ? `Add to cart · ${formatMoney(lineTotal, currency)}`
               : 'Currently unavailable'}
           </Button>
           {dish.available && !onAddToCart && (
             <p className="text-center text-xs text-muted-foreground">
-              Ordering opens soon. The cart arrives in the next update.
+              Ordering opens soon.
             </p>
           )}
         </div>

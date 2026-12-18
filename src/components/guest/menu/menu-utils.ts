@@ -11,11 +11,13 @@ export type MenuDish = Dish & {
   imageAlt?: string;
 };
 
-/** What the detail sheet hands back when the guest taps "Add to cart" (wired in A3). */
+/** What the detail sheet hands back when the guest taps "Add to cart". */
 export type DishSelection = {
   dish: MenuDish;
   size?: string;
   spice?: string;
+  notes?: string;
+  quantity: number;
   unitPrice: number;
 };
 

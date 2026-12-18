@@ -73,6 +73,7 @@ export default async function GuestMenuPage({ params }: PageProps) {
 
   const basePath = `/t/${encodeURIComponent(token)}`;
   const title = tableTitle(table);
+  const currency = settings?.currency || FALLBACK_CURRENCY;
 
   return (
     <main className="mx-auto min-h-dvh max-w-2xl pb-24">
@@ -93,10 +94,11 @@ export default async function GuestMenuPage({ params }: PageProps) {
           <h1 className="truncate text-base font-semibold">{title}</h1>
         </div>
 
-        {/* Placeholder: A3 turns this into a link to `${basePath}/cart` with an item count. */}
-        <Button variant="outline" size="sm" disabled title="Cart opens soon">
-          <ShoppingBag className="mr-1 h-4 w-4" aria-hidden="true" />
-          Cart
+        <Button asChild variant="outline" size="sm">
+          <Link href={`${basePath}/cart`}>
+            <ShoppingBag className="mr-1 h-4 w-4" aria-hidden="true" />
+            Cart
+          </Link>
         </Button>
       </header>
 
@@ -109,9 +111,10 @@ export default async function GuestMenuPage({ params }: PageProps) {
         </div>
       ) : (
         <MenuView
+          token={token}
           categories={categories}
           dishes={dishes}
-          currency={settings?.currency || FALLBACK_CURRENCY}
+          currency={currency}
         />
       )}
     </main>

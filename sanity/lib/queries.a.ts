@@ -1,6 +1,3 @@
-// Track A GROQ queries (Ordering Core: menu, dishes, kitchen tickets, staff orders).
-// Track A owns this file.
-export {};
 // Track A queries (owner: Partner A). Do not add Track B queries here.
 
 export const MENU_CATEGORIES_QUERY = /* groq */ `
@@ -44,5 +41,40 @@ export const MENU_SETTINGS_QUERY = /* groq */ `
 *[_type == "settings" && !(_id in path("drafts.**"))][0]{
   restaurantName,
   currency
+}
+`;
+
+// A4: dishes referenced by an order. Pass { ids: string[] }.
+export const ORDER_DISHES_QUERY = /* groq */ `
+*[_type == "dish" && _id in $ids && !(_id in path("drafts.**"))]{
+  _id,
+  name,
+  price,
+  "available": coalesce(available, true),
+  "stationId": station._ref,
+  "sizes": coalesce(sizes[]{ label, price }, []),
+  "spiceLevels": coalesce(spiceLevels, [])
+}
+`;
+
+// A4: tax rate used when pricing an order.
+export const ORDER_SETTINGS_QUERY = /* groq */ `
+*[_type == "settings" && !(_id in path("drafts.**"))][0]{
+  taxRateBps
+}
+`;
+
+// A4: look up an existing order by id (idempotent retries). Pass { id: string }.
+export const ORDER_BY_ID_QUERY = /* groq */ `
+*[_type == "order" && _id == $id][0]{
+  _id,
+  orderNumber,
+  status,
+  subtotal,
+  tax,
+  total,
+  createdAt,
+  "tableId": table._ref,
+  "itemCount": coalesce(math::sum(items[].qty), 0)
 }
 `;

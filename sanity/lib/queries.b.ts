@@ -11,6 +11,61 @@ export const OPEN_SERVICE_REQUEST_QUERY = /* groq */ `
     _id,
     type,
     status,
-    createdAt
+    createdAt,
+    acknowledgedAt,
+    responseSeconds
+  }
+`;
+
+export const FLOOR_MAP_QUERY = /* groq */ `
+  {
+    "currency": *[_type == "settings"][0].currency,
+    "tables": *[_type == "table" && active == true] | order(number asc) {
+      _id,
+      number,
+      label,
+      seats,
+      "orders": *[_type == "order"
+        && table._ref == ^._id
+        && status in ["pending", "approved", "preparing", "ready", "served"]
+      ] | order(createdAt desc) {
+        _id,
+        orderNumber,
+        total,
+        status,
+        paymentStatus
+      },
+      "requests": *[_type == "serviceRequest"
+        && table._ref == ^._id
+        && status in ["open", "acknowledged"]
+      ] | order(createdAt asc) {
+        _id,
+        type,
+        status,
+        createdAt,
+        acknowledgedAt,
+        responseSeconds
+      },
+      "pendingTransfers": *[_type == "payment"
+        && table._ref == ^._id
+        && method == "bank_transfer"
+        && status == "awaiting_confirmation"
+        && order->status in ["pending", "approved", "preparing", "ready", "served"]
+      ] {
+        _id
+      }
+    }
+  }
+`;
+
+export const SERVICE_REQUEST_BY_ID_QUERY = /* groq */ `
+  *[_type == "serviceRequest" && _id == $id][0]{
+    _id,
+    type,
+    status,
+    createdAt,
+    acknowledgedAt,
+    resolvedAt,
+    responseSeconds
   }
 `;

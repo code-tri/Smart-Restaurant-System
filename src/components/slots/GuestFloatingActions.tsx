@@ -1,9 +1,14 @@
+import { CallWaiterButton } from '@/components/engagement/CallWaiterButton';
+
 export interface GuestFloatingActionsProps {
   tableToken: string;
   tableId?: string;
 }
 
-// Phase 0 slot stub. Track B replaces this with CallWaiterButton in job B1.
-export function GuestFloatingActions(_props: GuestFloatingActionsProps) {
-  return null;
+// Track B fills this slot with the Call Waiter button (job B1).
+export function GuestFloatingActions({ tableToken, tableId }: GuestFloatingActionsProps) {
+  if (!tableId) {
+    return null;
+  }
+  return <CallWaiterButton tableToken={tableToken} tableId={tableId} />;
 }

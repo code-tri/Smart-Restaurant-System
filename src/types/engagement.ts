@@ -43,3 +43,9 @@ export interface BillOrder {
   tax: number;
   total: number;
 }
+
+export interface BankTransferDetails {
+  bankName: string;
+  accountTitle: string;
+  accountNumber: string;
+}

@@ -92,3 +92,51 @@ export const BILL_ORDERS_BY_TABLE_QUERY = /* groq */ `
     total
   }
 `;
+
+export const BILL_ORDER_FOR_PAYMENT_QUERY = /* groq */ `
+  *[_type == "order"
+    && _id == $orderId
+    && table._ref == $tableId
+    && status == "served"
+  ][0]{
+    _id,
+    _rev,
+    orderNumber,
+    total,
+    status,
+    paymentStatus
+  }
+`;
+
+export const PAYMENT_BY_ID_QUERY = /* groq */ `
+  *[_type == "payment" && _id == $id][0]{
+    _id,
+    _rev,
+    "orderId": order._ref,
+    "tableId": table._ref,
+    method,
+    status,
+    amount,
+    reference,
+    createdAt,
+    confirmedAt,
+    confirmedBy
+  }
+`;
+
+export const PAYMENT_ORDER_BY_ID_QUERY = /* groq */ `
+  *[_type == "order" && _id == $id][0]{
+    _id,
+    _rev,
+    status,
+    paymentStatus
+  }
+`;
+
+export const ENGAGEMENT_PAYMENT_SETTINGS_QUERY = /* groq */ `
+  *[_type == "engagementSettings"][0]{
+    "bankName": coalesce(bankName, ""),
+    "accountTitle": coalesce(accountTitle, ""),
+    "accountNumber": coalesce(accountNumber, "")
+  }
+`;

@@ -24,3 +24,22 @@ export interface Payment {
   confirmedAt?: string;
   confirmedBy?: string;
 }
+
+export interface BillOrderItem {
+  _key?: string;
+  name: string;
+  size?: string;
+  spice?: string;
+  qty: number;
+  unitPrice: number;
+  note?: string;
+}
+
+export interface BillOrder {
+  _id: string;
+  orderNumber: string;
+  items: BillOrderItem[];
+  subtotal: number;
+  tax: number;
+  total: number;
+}

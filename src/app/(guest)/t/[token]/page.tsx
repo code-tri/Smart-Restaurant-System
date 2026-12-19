@@ -4,8 +4,8 @@ import { UtensilsCrossed } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { InvalidToken } from '@/components/guest/InvalidToken';
-import { getTableByToken } from '@/lib/table';
-import type { Table } from '@/types';
+import { ServiceUnavailable } from '@/components/guest/ServiceUnavailable';
+import { resolveGuestTable, tableTitle } from '@/components/guest/resolve-table';
 
 // Table pages are private to the guest: keep them out of search engines.
 export const metadata: Metadata = {
@@ -20,28 +20,15 @@ type PageProps = {
   params: Promise<{ token: string }>;
 };
 
-function tableTitle(table: Table): string {
-  const label = table.label?.trim();
-  return label ? label : `Table ${table.number}`;
-}
-
 export default async function GuestWelcomePage({ params }: PageProps) {
   const { token } = await params;
 
-  let table: Table | null = null;
-  try {
-    table = await getTableByToken(token);
-  } catch {
-    // Network or Sanity failure: treat as unrecognised, never leak details.
-    table = null;
-  }
+  const resolution = await resolveGuestTable(token);
+  if (resolution.status === 'invalid') return <InvalidToken />;
+  if (resolution.status === 'error') return <ServiceUnavailable />;
 
-  if (!table) {
-    return <InvalidToken />;
-  }
-
-  const title = tableTitle(table);
-  const menuHref = `/t/${encodeURIComponent(token)}/menu`;
+  const title = tableTitle(resolution.table);
+  const base = `/t/${encodeURIComponent(token)}`;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-6 px-6 text-center">
@@ -62,9 +49,14 @@ export default async function GuestWelcomePage({ params }: PageProps) {
         </p>
       </div>
 
-      <Button asChild size="lg" className="w-full">
-        <Link href={menuHref}>View menu</Link>
-      </Button>
+      <div className="w-full space-y-2">
+        <Button asChild size="lg" className="w-full">
+          <Link href={`${base}/menu`}>View menu</Link>
+        </Button>
+        <Button asChild variant="ghost" size="lg" className="w-full">
+          <Link href={`${base}/orders`}>My orders</Link>
+        </Button>
+      </div>
     </main>
   );
 }

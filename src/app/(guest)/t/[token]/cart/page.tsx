@@ -1,14 +1,15 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ReceiptText } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { CartView } from '@/components/guest/cart/CartView';
 import { InvalidToken } from '@/components/guest/InvalidToken';
-import { getTableByToken } from '@/lib/table';
+import { ServiceUnavailable } from '@/components/guest/ServiceUnavailable';
+import { resolveGuestTable, tableTitle } from '@/components/guest/resolve-table';
 import { client } from '@/sanity/lib/client';
 import { MENU_SETTINGS_QUERY } from '@/sanity/lib/queries.a';
-import type { RestaurantSettings, Table } from '@/types';
+import type { RestaurantSettings } from '@/types';
 
 export const metadata: Metadata = {
   title: 'Your cart',
@@ -25,40 +26,30 @@ type PageProps = {
 
 type MenuSettings = Pick<RestaurantSettings, 'restaurantName' | 'currency'>;
 
-function tableTitle(table: Table): string {
-  const label = table.label?.trim();
-  return label ? label : `Table ${table.number}`;
-}
-
 export default async function GuestCartPage({ params }: PageProps) {
   const { token } = await params;
 
-  let table: Table | null = null;
-  try {
-    table = await getTableByToken(token);
-  } catch {
-    table = null;
-  }
-
-  if (!table) {
-    return <InvalidToken />;
-  }
+  const resolution = await resolveGuestTable(token);
+  if (resolution.status === 'invalid') return <InvalidToken />;
+  if (resolution.status === 'error') return <ServiceUnavailable />;
+  const { table } = resolution;
 
   let currency = FALLBACK_CURRENCY;
   try {
     const settings = await client.fetch<MenuSettings | null>(MENU_SETTINGS_QUERY);
     if (settings?.currency) currency = settings.currency;
-  } catch {
+  } catch (error) {
     // Keep the fallback currency; never leak Sanity errors to guests.
+    console.error('[cart] failed to load settings', error);
   }
 
-  const menuHref = `/t/${encodeURIComponent(token)}/menu`;
+  const base = `/t/${encodeURIComponent(token)}`;
 
   return (
     <main className="mx-auto min-h-dvh max-w-2xl pb-16">
       <header className="flex items-center justify-between gap-3 px-4 py-3">
         <Button asChild variant="ghost" size="sm">
-          <Link href={menuHref}>
+          <Link href={`${base}/menu`}>
             <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
             Menu
           </Link>
@@ -71,8 +62,12 @@ export default async function GuestCartPage({ params }: PageProps) {
           <h1 className="truncate text-base font-semibold">Your cart</h1>
         </div>
 
-        {/* Spacer keeps the title centred. */}
-        <div className="w-[72px]" aria-hidden="true" />
+        <Button asChild variant="outline" size="sm">
+          <Link href={`${base}/orders`}>
+            <ReceiptText className="mr-1 h-4 w-4" aria-hidden="true" />
+            Orders
+          </Link>
+        </Button>
       </header>
 
       <CartView token={token} currency={currency} />

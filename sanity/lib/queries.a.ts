@@ -1,6 +1,3 @@
-// Track A GROQ queries (Ordering Core: menu, dishes, kitchen tickets, staff orders).
-// Track A owns this file.
-export {};
 // Track A queries (owner: Partner A). Do not add Track B queries here.
 
 export const MENU_CATEGORIES_QUERY = /* groq */ `
@@ -15,10 +12,12 @@ export const MENU_CATEGORIES_QUERY = /* groq */ `
 `;
 
 // Pass { includeUnavailable: boolean }. When false, only available dishes are returned.
+// Dishes without a station are hidden: they could never be sent to a kitchen.
 export const MENU_DISHES_QUERY = /* groq */ `
 *[
   _type == "dish"
   && !(_id in path("drafts.**"))
+  && defined(station._ref)
   && (available != false || $includeUnavailable)
 ] | order(name asc) {
   _id,
@@ -44,5 +43,72 @@ export const MENU_SETTINGS_QUERY = /* groq */ `
 *[_type == "settings" && !(_id in path("drafts.**"))][0]{
   restaurantName,
   currency
+}
+`;
+
+// A4: dishes referenced by an order. Pass { ids: string[] }.
+export const ORDER_DISHES_QUERY = /* groq */ `
+*[_type == "dish" && _id in $ids && !(_id in path("drafts.**"))]{
+  _id,
+  name,
+  price,
+  "available": coalesce(available, true),
+  "stationId": station._ref,
+  "sizes": coalesce(sizes[]{ label, price }, []),
+  "spiceLevels": coalesce(spiceLevels, [])
+}
+`;
+
+// A4: tax rate used when pricing an order.
+export const ORDER_SETTINGS_QUERY = /* groq */ `
+*[_type == "settings" && !(_id in path("drafts.**"))][0]{
+  taxRateBps
+}
+`;
+
+// A4: look up an existing order by id (idempotent retries). Pass { id: string }.
+export const ORDER_BY_ID_QUERY = /* groq */ `
+*[_type == "order" && _id == $id][0]{
+  _id,
+  orderNumber,
+  status,
+  subtotal,
+  tax,
+  total,
+  createdAt,
+  "tableId": table._ref,
+  "itemCount": coalesce(math::sum(items[].qty), 0)
+}
+`;
+
+// A6: how many orders of one table still wait for staff. Pass { tableId: string }.
+export const ORDER_PENDING_COUNT_QUERY = /* groq */ `
+count(*[
+  _type == "order"
+  && !(_id in path("drafts.**"))
+  && table._ref == $tableId
+  && status == "pending"
+])
+`;
+
+// A5: orders of ONE table, newest first. The table id always comes from
+// getTableByToken(), never from the URL, so guests cannot read other tables.
+// Pass { tableId: string, since: string (ISO datetime) }.
+export const ORDERS_BY_TABLE_QUERY = /* groq */ `
+*[
+  _type == "order"
+  && !(_id in path("drafts.**"))
+  && table._ref == $tableId
+  && dateTime(createdAt) > dateTime($since)
+] | order(createdAt desc)[0...30]{
+  _id,
+  orderNumber,
+  status,
+  "paymentStatus": coalesce(paymentStatus, "unpaid"),
+  subtotal,
+  "tax": coalesce(tax, 0),
+  total,
+  createdAt,
+  "items": coalesce(items[]{ _key, name, size, spice, qty, unitPrice, note }, [])
 }
 `;

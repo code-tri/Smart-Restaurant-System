@@ -1,19 +1,20 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowLeft, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, ReceiptText, ShoppingBag } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { InvalidToken } from '@/components/guest/InvalidToken';
+import { ServiceUnavailable } from '@/components/guest/ServiceUnavailable';
 import { MenuView } from '@/components/guest/menu/MenuView';
 import type { MenuDish } from '@/components/guest/menu/menu-utils';
-import { getTableByToken } from '@/lib/table';
+import { resolveGuestTable, tableTitle } from '@/components/guest/resolve-table';
 import { client } from '@/sanity/lib/client';
 import {
   MENU_CATEGORIES_QUERY,
   MENU_DISHES_QUERY,
   MENU_SETTINGS_QUERY,
 } from '@/sanity/lib/queries.a';
-import type { Category, RestaurantSettings, Table } from '@/types';
+import type { Category, RestaurantSettings } from '@/types';
 
 export const metadata: Metadata = {
   title: 'Menu',
@@ -34,24 +35,13 @@ type PageProps = {
 
 type MenuSettings = Pick<RestaurantSettings, 'restaurantName' | 'currency'>;
 
-function tableTitle(table: Table): string {
-  const label = table.label?.trim();
-  return label ? label : `Table ${table.number}`;
-}
-
 export default async function GuestMenuPage({ params }: PageProps) {
   const { token } = await params;
 
-  let table: Table | null = null;
-  try {
-    table = await getTableByToken(token);
-  } catch {
-    table = null;
-  }
-
-  if (!table) {
-    return <InvalidToken />;
-  }
+  const resolution = await resolveGuestTable(token);
+  if (resolution.status === 'invalid') return <InvalidToken />;
+  if (resolution.status === 'error') return <ServiceUnavailable />;
+  const { table } = resolution;
 
   let categories: Category[] = [];
   let dishes: MenuDish[] = [];
@@ -66,8 +56,9 @@ export default async function GuestMenuPage({ params }: PageProps) {
       }),
       client.fetch<MenuSettings | null>(MENU_SETTINGS_QUERY),
     ]);
-  } catch {
-    // Never leak Sanity errors to guests.
+  } catch (error) {
+    // Details stay in the server log. Never leak Sanity errors to guests.
+    console.error('[menu] failed to load menu', error);
     loadFailed = true;
   }
 
@@ -94,12 +85,19 @@ export default async function GuestMenuPage({ params }: PageProps) {
           <h1 className="truncate text-base font-semibold">{title}</h1>
         </div>
 
-        <Button asChild variant="outline" size="sm">
-          <Link href={`${basePath}/cart`}>
-            <ShoppingBag className="mr-1 h-4 w-4" aria-hidden="true" />
-            Cart
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="outline" size="icon" aria-label="My orders">
+            <Link href={`${basePath}/orders`}>
+              <ReceiptText className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`${basePath}/cart`}>
+              <ShoppingBag className="mr-1 h-4 w-4" aria-hidden="true" />
+              Cart
+            </Link>
+          </Button>
+        </div>
       </header>
 
       {loadFailed ? (

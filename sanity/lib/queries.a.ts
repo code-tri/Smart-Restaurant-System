@@ -78,3 +78,25 @@ export const ORDER_BY_ID_QUERY = /* groq */ `
   "itemCount": coalesce(math::sum(items[].qty), 0)
 }
 `;
+
+// A5: orders of ONE table, newest first. The table id always comes from
+// getTableByToken(), never from the URL, so guests cannot read other tables.
+// Pass { tableId: string, since: string (ISO datetime) }.
+export const ORDERS_BY_TABLE_QUERY = /* groq */ `
+*[
+  _type == "order"
+  && !(_id in path("drafts.**"))
+  && table._ref == $tableId
+  && dateTime(createdAt) > dateTime($since)
+] | order(createdAt desc)[0...30]{
+  _id,
+  orderNumber,
+  status,
+  "paymentStatus": coalesce(paymentStatus, "unpaid"),
+  subtotal,
+  "tax": coalesce(tax, 0),
+  total,
+  createdAt,
+  "items": coalesce(items[]{ _key, name, size, spice, qty, unitPrice, note }, [])
+}
+`;

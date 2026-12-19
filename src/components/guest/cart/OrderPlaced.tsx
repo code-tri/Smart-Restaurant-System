@@ -5,9 +5,6 @@ import { Button } from '@/components/ui/button';
 import { formatMoney } from '@/lib/money';
 import type { OrderCreatedResponse } from '@/lib/validators/order';
 
-// A7 builds /t/[token]/order/[id]. Flip this to true when that page exists.
-const ORDER_STATUS_PAGE_READY = false;
-
 type Props = {
   token: string;
   currency: string;
@@ -62,22 +59,11 @@ export function OrderPlaced({ token, currency, order }: Props) {
       </section>
 
       <div className="space-y-2">
-        {ORDER_STATUS_PAGE_READY ? (
-          <Button asChild size="lg" className="w-full">
-            <Link href={`${base}/order/${encodeURIComponent(order.orderId)}`}>
-              Track my order
-            </Link>
-          </Button>
-        ) : (
-          <>
-            <Button size="lg" className="w-full" disabled>
-              Track my order
-            </Button>
-            <p className="text-center text-xs text-muted-foreground">
-              Live order tracking is coming soon.
-            </p>
-          </>
-        )}
+        <Button asChild size="lg" className="w-full">
+          <Link href={`${base}/orders?placed=${encodeURIComponent(order.orderId)}`}>
+            Track my order
+          </Link>
+        </Button>
         <Button asChild variant="outline" size="lg" className="w-full">
           <Link href={`${base}/menu`}>Back to menu</Link>
         </Button>

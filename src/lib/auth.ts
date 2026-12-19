@@ -1,12 +1,26 @@
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+
+import {
+  STAFF_COOKIE,
+  readStaffCookieValue,
+  roleCanAccess,
+} from '@/lib/staff-session';
 import type { StaffRole, StaffSession } from '@/types';
 
-// Phase 0 stub: always returns a fake admin session.
-// Track A replaces this in job A8 with real PIN-verified session cookies.
-// Track B keeps calling requireStaff() so integration handshake H1 works seamlessly.
+export async function getStaffSession(): Promise<StaffSession | null> {
+  const jar = await cookies();
+  return readStaffCookieValue(jar.get(STAFF_COOKIE)?.value);
+}
+
+// Track A job A8: real PIN session. Track B keeps calling requireStaff().
 export async function requireStaff(role?: StaffRole): Promise<StaffSession> {
-  return {
-    id: 'stub-admin',
-    name: 'Phase 0 Staff (Stub)',
-    role: role ?? 'admin',
-  };
+  const session = await getStaffSession();
+  if (!session) {
+    redirect('/staff/login');
+  }
+  if (!roleCanAccess(session.role, role)) {
+    redirect('/staff/login');
+  }
+  return session;
 }

@@ -1,14 +1,19 @@
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { staffNav } from '@/config/nav';
-import { requireStaff } from '@/lib/auth';
+import { getStaffSession } from '@/lib/auth';
+import { logoutStaff } from './login/actions';
 
 export default async function StaffLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await requireStaff();
+  const session = await getStaffSession();
+  // Login lives under /staff, so the shared layout must render it without a session.
+  if (!session) {
+    return <>{children}</>;
+  }
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -29,7 +34,17 @@ export default async function StaffLayout({
               </Link>
             ))}
           </nav>
-          <span className="text-xs text-muted-foreground">{session.name}</span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-muted-foreground">{session.name}</span>
+            <form action={logoutStaff}>
+              <button
+                type="submit"
+                className="text-xs font-medium text-muted-foreground underline-offset-4 hover:underline"
+              >
+                Log out
+              </button>
+            </form>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl p-6">{children}</main>

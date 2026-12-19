@@ -1,0 +1,40 @@
+import Link from 'next/link';
+
+import { Badge } from '@/components/ui/badge';
+import { requireStaff } from '@/lib/auth';
+import { logoutStaff } from '@/app/(staff)/staff/login/actions';
+
+export default async function KitchenLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const session = await requireStaff('kitchen');
+
+  return (
+    <div className="min-h-screen bg-muted/30">
+      <header className="sticky top-0 z-20 border-b bg-background px-6 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link href="/kitchen" className="text-base font-semibold">
+              Kitchen
+            </Link>
+            <Badge variant="outline">{session.role}</Badge>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-muted-foreground">{session.name}</span>
+            <form action={logoutStaff}>
+              <button
+                type="submit"
+                className="text-xs font-medium text-muted-foreground underline-offset-4 hover:underline"
+              >
+                Log out
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl p-6">{children}</main>
+    </div>
+  );
+}

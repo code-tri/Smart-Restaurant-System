@@ -149,6 +149,7 @@ export default async function GuestOrdersPage({
                 order={order}
                 currency={currency}
                 highlighted={order._id === placed}
+                detailHref={`${base}/order/${encodeURIComponent(order._id)}`}
               />
             ))}
           </ul>

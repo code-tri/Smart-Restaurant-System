@@ -266,7 +266,7 @@ export function MenuView({ token, categories, dishes, currency }: Props) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-24 z-40 flex justify-center px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-40 z-40 flex justify-center px-4"
       >
         {toast ? (
           <div className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background shadow-lg">

@@ -67,7 +67,7 @@ export default async function GuestMenuPage({ params }: PageProps) {
   const currency = settings?.currency || FALLBACK_CURRENCY;
 
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl pb-24">
+    <main className="mx-auto min-h-dvh max-w-2xl pb-36">
       <header className="flex items-center justify-between gap-3 px-4 py-3">
         <Button asChild variant="ghost" size="sm">
           <Link href={basePath}>

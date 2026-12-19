@@ -37,13 +37,13 @@ export async function POST(request: Request) {
   }
   const { token, type } = parsed.data;
 
-  // Table always comes from the token, never from the client.
-  const table = await getTableByToken(token);
-  if (!table) {
-    return errorResponse(404, 'TABLE_NOT_FOUND', 'This table link is invalid or inactive.');
-  }
-
   try {
+    // Table always comes from the token, never from the client.
+    const table = await getTableByToken(token);
+    if (!table) {
+      return errorResponse(404, 'TABLE_NOT_FOUND', 'This table link is invalid or inactive.');
+    }
+
     const writeClient = getWriteClient();
 
     // One open request per type per table: reuse it instead of creating a duplicate.

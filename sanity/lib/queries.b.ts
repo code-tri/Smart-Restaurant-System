@@ -19,7 +19,7 @@ export const OPEN_SERVICE_REQUEST_QUERY = /* groq */ `
 
 export const FLOOR_MAP_QUERY = /* groq */ `
   {
-    "currency": *[_type == "settings"][0].currency,
+    "currency": coalesce(*[_type == "settings"][0].currency, "USD"),
     "tables": *[_type == "table" && active == true] | order(number asc) {
       _id,
       number,

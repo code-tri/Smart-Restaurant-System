@@ -69,3 +69,26 @@ export const SERVICE_REQUEST_BY_ID_QUERY = /* groq */ `
     responseSeconds
   }
 `;
+
+export const BILL_ORDERS_BY_TABLE_QUERY = /* groq */ `
+  *[_type == "order"
+    && table._ref == $tableId
+    && status == "served"
+    && paymentStatus == "unpaid"
+  ] | order(createdAt asc) {
+    _id,
+    orderNumber,
+    items[]{
+      _key,
+      name,
+      size,
+      spice,
+      qty,
+      unitPrice,
+      note
+    },
+    subtotal,
+    tax,
+    total
+  }
+`;

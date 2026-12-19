@@ -12,10 +12,12 @@ export const MENU_CATEGORIES_QUERY = /* groq */ `
 `;
 
 // Pass { includeUnavailable: boolean }. When false, only available dishes are returned.
+// Dishes without a station are hidden: they could never be sent to a kitchen.
 export const MENU_DISHES_QUERY = /* groq */ `
 *[
   _type == "dish"
   && !(_id in path("drafts.**"))
+  && defined(station._ref)
   && (available != false || $includeUnavailable)
 ] | order(name asc) {
   _id,
@@ -77,6 +79,16 @@ export const ORDER_BY_ID_QUERY = /* groq */ `
   "tableId": table._ref,
   "itemCount": coalesce(math::sum(items[].qty), 0)
 }
+`;
+
+// A6: how many orders of one table still wait for staff. Pass { tableId: string }.
+export const ORDER_PENDING_COUNT_QUERY = /* groq */ `
+count(*[
+  _type == "order"
+  && !(_id in path("drafts.**"))
+  && table._ref == $tableId
+  && status == "pending"
+])
 `;
 
 // A5: orders of ONE table, newest first. The table id always comes from

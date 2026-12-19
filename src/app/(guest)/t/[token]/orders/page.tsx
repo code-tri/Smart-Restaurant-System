@@ -4,19 +4,20 @@ import { ArrowLeft, ReceiptText, ShoppingBag } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { InvalidToken } from '@/components/guest/InvalidToken';
+import { ServiceUnavailable } from '@/components/guest/ServiceUnavailable';
 import { OrderCard } from '@/components/guest/orders/OrderCard';
 import { OrdersRefresh } from '@/components/guest/orders/OrdersRefresh';
 import {
   isInProgress,
   type GuestOrder,
 } from '@/components/guest/orders/order-utils';
-import { getTableByToken } from '@/lib/table';
+import { resolveGuestTable, tableTitle } from '@/components/guest/resolve-table';
 import { client } from '@/sanity/lib/client';
 import {
   MENU_SETTINGS_QUERY,
   ORDERS_BY_TABLE_QUERY,
 } from '@/sanity/lib/queries.a';
-import type { RestaurantSettings, Table } from '@/types';
+import type { RestaurantSettings } from '@/types';
 
 export const metadata: Metadata = {
   title: 'Your orders',
@@ -37,29 +38,19 @@ type PageProps = {
 
 type MenuSettings = Pick<RestaurantSettings, 'restaurantName' | 'currency'>;
 
-function tableTitle(table: Table): string {
-  const label = table.label?.trim();
-  return label ? label : `Table ${table.number}`;
-}
-
 export default async function GuestOrdersPage({
   params,
   searchParams,
 }: PageProps) {
   const { token } = await params;
   const query = await searchParams;
+  // Only used to highlight a card that belongs to this table. Never loads data.
   const placed = typeof query.placed === 'string' ? query.placed : undefined;
 
-  let table: Table | null = null;
-  try {
-    table = await getTableByToken(token);
-  } catch {
-    table = null;
-  }
-
-  if (!table) {
-    return <InvalidToken />;
-  }
+  const resolution = await resolveGuestTable(token);
+  if (resolution.status === 'invalid') return <InvalidToken />;
+  if (resolution.status === 'error') return <ServiceUnavailable />;
+  const { table } = resolution;
 
   // Bypass the CDN so a status change shows up on the next refresh.
   const freshClient = client.withConfig({ useCdn: false });
@@ -81,8 +72,9 @@ export default async function GuestOrdersPage({
     ]);
     orders = list ?? [];
     if (settings?.currency) currency = settings.currency;
-  } catch {
-    // Never leak Sanity errors to guests.
+  } catch (error) {
+    // Details stay in the server log. Never leak Sanity errors to guests.
+    console.error('[orders] failed to load orders', error);
     loadFailed = true;
   }
 

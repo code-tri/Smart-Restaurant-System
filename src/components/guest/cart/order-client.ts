@@ -2,6 +2,9 @@ import type { OrderCreatedResponse } from '@/lib/validators/order';
 
 const SESSION_KEY = 'smart-qr-session';
 const SESSION_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+const ATTEMPT_PREFIX = 'smart-qr-attempt:';
+const ATTEMPT_KEY_PATTERN = /^[A-Za-z0-9]{16,64}$/;
+const ATTEMPT_TTL_MS = 10 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 20_000;
 
 export type PlaceOrderPayload = {
@@ -63,6 +66,65 @@ export function getSessionId(): string {
   }
 }
 
+/* ---------- idempotency key that survives a page reload ---------- */
+
+type Attempt = { key: string; fingerprint: string; at: number };
+
+const memoryAttempts = new Map<string, Attempt>();
+
+function isValidAttempt(value: unknown, fingerprint: string): value is Attempt {
+  if (typeof value !== 'object' || value === null) return false;
+  const a = value as Partial<Attempt>;
+  return (
+    typeof a.key === 'string' &&
+    ATTEMPT_KEY_PATTERN.test(a.key) &&
+    a.fingerprint === fingerprint &&
+    typeof a.at === 'number' &&
+    Date.now() - a.at < ATTEMPT_TTL_MS
+  );
+}
+
+/**
+ * Same table + same cart contents => same key, even after a reload.
+ * If a response was lost, retrying can never create a second order.
+ */
+export function getAttemptKey(token: string, fingerprint: string): string {
+  const storageKey = `${ATTEMPT_PREFIX}${token}`;
+
+  try {
+    const raw = window.sessionStorage.getItem(storageKey);
+    if (raw) {
+      const stored: unknown = JSON.parse(raw);
+      if (isValidAttempt(stored, fingerprint)) return stored.key;
+    }
+  } catch {
+    // Storage blocked or corrupt: fall through to memory.
+  }
+
+  const inMemory = memoryAttempts.get(token);
+  if (inMemory && isValidAttempt(inMemory, fingerprint)) return inMemory.key;
+
+  const attempt: Attempt = { key: randomId(16), fingerprint, at: Date.now() };
+  memoryAttempts.set(token, attempt);
+  try {
+    window.sessionStorage.setItem(storageKey, JSON.stringify(attempt));
+  } catch {
+    // Memory copy is enough for this page session.
+  }
+  return attempt.key;
+}
+
+export function clearAttemptKey(token: string): void {
+  memoryAttempts.delete(token);
+  try {
+    window.sessionStorage.removeItem(`${ATTEMPT_PREFIX}${token}`);
+  } catch {
+    // Nothing to clean up.
+  }
+}
+
+/* ---------- request ---------- */
+
 function parseIssues(value: unknown): OrderIssue[] {
   if (!Array.isArray(value)) return [];
   const issues: OrderIssue[] = [];
@@ -107,11 +169,14 @@ export async function placeOrder(
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
-  } catch {
+  } catch (error) {
     // Safe to retry: the same idempotency key can never create a second order.
+    const aborted = error instanceof DOMException && error.name === 'AbortError';
     throw new OrderRequestError(
-      'NETWORK',
-      'We could not reach the server. Check your connection and try again.'
+      aborted ? 'TIMEOUT' : 'NETWORK',
+      aborted
+        ? 'The order is taking longer than expected. Tap "Try again". It will not create a duplicate order.'
+        : 'We could not reach the server. Check your connection and tap "Try again".'
     );
   } finally {
     clearTimeout(timer);
@@ -129,14 +194,14 @@ export async function placeOrder(
       typeof data === 'object' && data !== null
         ? (data as { error?: Record<string, unknown> }).error
         : undefined;
-    throw new OrderRequestError(
-      typeof err?.code === 'string' ? err.code : 'REQUEST_FAILED',
-      typeof err?.message === 'string'
-        ? err.message
-        : 'We could not place your order. Please try again.',
-      response.status,
-      parseIssues(err?.issues)
-    );
+    const code = typeof err?.code === 'string' ? err.code : 'REQUEST_FAILED';
+    const message =
+      code === 'INVALID_REQUEST'
+        ? 'Part of your cart could not be sent. Please remove some items, or clear the cart, and try again.'
+        : typeof err?.message === 'string'
+          ? err.message
+          : 'We could not place your order. Please try again.';
+    throw new OrderRequestError(code, message, response.status, parseIssues(err?.issues));
   }
 
   if (!isOrderCreatedResponse(data)) {

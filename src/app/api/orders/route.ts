@@ -11,6 +11,7 @@ import {
 import {
   ORDER_BY_ID_QUERY,
   ORDER_DISHES_QUERY,
+  ORDER_PENDING_COUNT_QUERY,
   ORDER_SETTINGS_QUERY,
 } from '@/sanity/lib/queries.a';
 import type { OrderStatus, PaymentStatus } from '@/types';
@@ -20,6 +21,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const MAX_BODY_CHARS = 64 * 1024;
+// Protects staff from a flood of orders from one table.
+const MAX_PENDING_PER_TABLE = 5;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 // Contract: new orders start as pending and unpaid. Only Track B marks them paid.
@@ -70,6 +73,22 @@ function isConflict(error: unknown): boolean {
   );
 }
 
+/** Browsers always send Origin on POST. A different host means a cross-site request. */
+function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get('origin');
+  if (!origin) return true; // not a browser cross-site request (curl, server calls)
+
+  const hostHeader =
+    request.headers.get('x-forwarded-host') ?? request.headers.get('host');
+  if (!hostHeader) return true;
+
+  try {
+    return new URL(origin).host === hostHeader.split(',')[0].trim();
+  } catch {
+    return false;
+  }
+}
+
 function toBody(order: StoredOrder, replayed: boolean): OrderCreatedResponse {
   return {
     orderId: order._id,
@@ -89,6 +108,18 @@ function findOrder(writeClient: WriteClient, id: string) {
 }
 
 export async function POST(request: Request) {
+  // 0. Cheap checks before reading the body.
+  if (!isSameOrigin(request)) {
+    return fail(403, 'FORBIDDEN', 'This request is not allowed.');
+  }
+  if (!request.headers.get('content-type')?.includes('application/json')) {
+    return fail(415, 'UNSUPPORTED_MEDIA_TYPE', 'The request must be JSON.');
+  }
+  const declaredLength = Number(request.headers.get('content-length'));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_CHARS) {
+    return fail(413, 'PAYLOAD_TOO_LARGE', 'The order is too large.');
+  }
+
   // 1. Read and parse the body safely.
   let raw: string;
   try {
@@ -119,14 +150,22 @@ export async function POST(request: Request) {
   const writeClient = getWriteClient();
   if (!writeClient) {
     console.error('[POST /api/orders] SANITY_API_WRITE_TOKEN is not set');
-    return fail(500, 'SERVER_ERROR', 'We could not place your order. Please ask staff for help.');
+    return fail(
+      500,
+      'SERVER_ERROR',
+      'We could not place your order. Please ask staff for help.'
+    );
   }
 
   try {
     // 3. The table must exist and be active.
     const table = await getTableByToken(input.tableToken);
     if (!table) {
-      return fail(404, 'INVALID_TABLE', 'This table code is not valid. Please scan the QR code again.');
+      return fail(
+        404,
+        'INVALID_TABLE',
+        'This table code is not valid. Please scan the QR code again.'
+      );
     }
 
     // 4. Idempotency: the same key always maps to the same order document.
@@ -142,7 +181,20 @@ export async function POST(request: Request) {
       });
     }
 
-    // 5. Load the real dishes and tax rate from Sanity.
+    // 5. Do not let one table flood the staff screen with unconfirmed orders.
+    const pendingCount = await writeClient.fetch<number>(
+      ORDER_PENDING_COUNT_QUERY,
+      { tableId: table._id }
+    );
+    if (pendingCount >= MAX_PENDING_PER_TABLE) {
+      return fail(
+        429,
+        'TOO_MANY_PENDING',
+        'This table already has several orders waiting for confirmation. Please wait for staff, or ask them for help.'
+      );
+    }
+
+    // 6. Load the real dishes and tax rate from Sanity.
     const ids = Array.from(new Set(input.items.map((item) => item.dishId)));
     const [dishList, settings] = await Promise.all([
       writeClient.fetch<PricingDish[]>(ORDER_DISHES_QUERY, { ids }),
@@ -150,7 +202,7 @@ export async function POST(request: Request) {
     ]);
     const dishes = new Map(dishList.map((dish) => [dish._id, dish]));
 
-    // 6. Recompute everything on the server.
+    // 7. Recompute everything on the server.
     const priced = priceOrder(input.items, dishes, settings?.taxRateBps ?? 0);
     if (!priced.ok) {
       return fail(
@@ -161,7 +213,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 7. Create the order (contract 3.2 field names).
+    // 8. Create the order (contract 3.2 field names).
     const createdAt = new Date().toISOString();
     const orderNumber = makeOrderNumber(table.number);
 
@@ -221,6 +273,10 @@ export async function POST(request: Request) {
   } catch (error) {
     // Log details on the server only. Never leak them to the guest.
     console.error('[POST /api/orders]', error);
-    return fail(500, 'SERVER_ERROR', 'We could not place your order. Please try again or ask staff for help.');
+    return fail(
+      500,
+      'SERVER_ERROR',
+      'We could not place your order. Please try again or ask staff for help.'
+    );
   }
 }

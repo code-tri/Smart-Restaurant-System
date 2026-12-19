@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, useTransition } from 'react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, RefreshCw } from 'lucide-react';
 
@@ -19,7 +19,14 @@ export function OrdersRefresh({ hasActive }: Props) {
   const [auto, setAuto] = useState(true);
   const [updatedAt, setUpdatedAt] = useState('');
 
+  // Lets timers skip a tick while a refresh is still running (slow networks).
+  const pendingRef = useRef(false);
+  useEffect(() => {
+    pendingRef.current = isPending;
+  }, [isPending]);
+
   const refresh = useCallback(() => {
+    if (pendingRef.current) return;
     // Re-runs the server page, so data always comes from Sanity, not from the browser.
     startTransition(() => router.refresh());
   }, [router]);
@@ -31,10 +38,18 @@ export function OrdersRefresh({ hasActive }: Props) {
 
   useEffect(() => {
     if (!auto || !hasActive) return undefined;
-    const id = setInterval(() => {
+
+    const tick = () => {
       if (document.visibilityState === 'visible') refresh();
-    }, POLL_MS);
-    return () => clearInterval(id);
+    };
+    const id = setInterval(tick, POLL_MS);
+    // Catch up immediately when the guest returns to the tab.
+    document.addEventListener('visibilitychange', tick);
+
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, [auto, hasActive, refresh]);
 
   return (

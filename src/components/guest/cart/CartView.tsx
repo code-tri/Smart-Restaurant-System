@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { AlertCircle, Loader2, ShoppingBag } from 'lucide-react';
+import { AlertCircle, Loader2, ReceiptText, ShoppingBag } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/hooks/useCart';
@@ -13,9 +13,10 @@ import { CartLineItem } from './CartLineItem';
 import { OrderPlaced } from './OrderPlaced';
 import {
   OrderRequestError,
+  clearAttemptKey,
+  getAttemptKey,
   getSessionId,
   placeOrder,
-  randomId,
   type OrderIssue,
 } from './order-client';
 
@@ -25,6 +26,11 @@ type Props = {
 };
 
 type Failure = { message: string; issues: OrderIssue[] };
+
+// Keep in sync with ORDER_LIMITS in src/lib/validators/order.ts
+// (duplicated so the client bundle does not need Zod).
+const MAX_ORDER_LINES = 30;
+const MAX_ORDER_ITEMS = 100;
 
 function toFailure(error: unknown): Failure {
   if (error instanceof OrderRequestError) {
@@ -55,27 +61,28 @@ export function CartView({ token, currency }: Props) {
 
   // The ref blocks a second tap before React re-renders; the state drives the UI.
   const submittingRef = useRef(false);
-  // Same cart contents => same key, so a retry can never create a second order.
-  const attemptRef = useRef<{ key: string; fingerprint: string } | null>(null);
 
-  const menuHref = `/t/${encodeURIComponent(token)}/menu`;
+  const base = `/t/${encodeURIComponent(token)}`;
+  const menuHref = `${base}/menu`;
+  const ordersHref = `${base}/orders`;
+  const overLimit = items.length > MAX_ORDER_LINES || totalItems > MAX_ORDER_ITEMS;
 
   async function handlePlaceOrder() {
-    if (submittingRef.current || items.length === 0) return;
+    if (submittingRef.current || items.length === 0 || overLimit) return;
     submittingRef.current = true;
     setSubmitting(true);
     setFailure(null);
 
+    // Same cart contents => same key (kept in sessionStorage), so a retry,
+    // even after a reload, can never create a second order.
     const fingerprint = items.map((i) => `${i.lineId}x${i.quantity}`).join('|');
-    if (!attemptRef.current || attemptRef.current.fingerprint !== fingerprint) {
-      attemptRef.current = { key: randomId(16), fingerprint };
-    }
 
     try {
+      const idempotencyKey = getAttemptKey(token, fingerprint);
       // No prices are sent: the server recomputes everything from Sanity.
       const order = await placeOrder({
         tableToken: token,
-        idempotencyKey: attemptRef.current.key,
+        idempotencyKey,
         sessionId: getSessionId(),
         items: items.map((item) => ({
           dishId: item.dishId,
@@ -85,7 +92,7 @@ export function CartView({ token, currency }: Props) {
           notes: item.notes,
         })),
       });
-      attemptRef.current = null;
+      clearAttemptKey(token);
       clearCart();
       setPlaced(order);
     } catch (error) {
@@ -101,7 +108,7 @@ export function CartView({ token, currency }: Props) {
     for (const item of items) {
       if (flagged.has(item.dishId)) removeItem(item.lineId);
     }
-    attemptRef.current = null;
+    clearAttemptKey(token);
     setFailure(null);
   }
 
@@ -131,9 +138,17 @@ export function CartView({ token, currency }: Props) {
             Pick something tasty from the menu to get started.
           </p>
         </div>
-        <Button asChild>
-          <Link href={menuHref}>Browse the menu</Link>
-        </Button>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <Button asChild>
+            <Link href={menuHref}>Browse the menu</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href={ordersHref}>
+              <ReceiptText className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              View my orders
+            </Link>
+          </Button>
+        </div>
       </div>
     );
   }
@@ -185,6 +200,16 @@ export function CartView({ token, currency }: Props) {
           Final prices and taxes are confirmed when you place your order.
         </p>
 
+        {overLimit && (
+          <p
+            role="alert"
+            className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400"
+          >
+            One order can have at most {MAX_ORDER_ITEMS} items in {MAX_ORDER_LINES}{' '}
+            lines. Please remove some items, then place a second order for the rest.
+          </p>
+        )}
+
         {failure && (
           <div
             role="alert"
@@ -222,7 +247,7 @@ export function CartView({ token, currency }: Props) {
           <Button
             size="lg"
             className="w-full"
-            disabled={submitting}
+            disabled={submitting || overLimit}
             onClick={handlePlaceOrder}
           >
             {submitting ? (
@@ -246,6 +271,17 @@ export function CartView({ token, currency }: Props) {
               Add more items
             </Link>
           </Button>
+          <Button asChild variant="ghost" className="w-full">
+            <Link
+              href={ordersHref}
+              aria-disabled={submitting}
+              tabIndex={submitting ? -1 : undefined}
+              className={cn(submitting && 'pointer-events-none opacity-50')}
+            >
+              <ReceiptText className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              View my orders
+            </Link>
+          </Button>
         </div>
 
         <div className="flex justify-center pt-1">
@@ -256,9 +292,9 @@ export function CartView({ token, currency }: Props) {
                 size="sm"
                 onClick={() => {
                   clearCart();
+                  clearAttemptKey(token);
                   setConfirmClear(false);
                   setFailure(null);
-                  attemptRef.current = null;
                 }}
               >
                 Yes, clear cart

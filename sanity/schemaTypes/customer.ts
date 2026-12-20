@@ -20,6 +20,18 @@ export const customerSchema = defineType({
       validation: (Rule) => Rule.integer().min(0),
     }),
     defineField({ name: 'createdAt', title: 'Created At', type: 'datetime' }),
+    defineField({
+      name: 'awardedOrderIds',
+      title: 'Paid orders already awarded',
+      type: 'array',
+      of: [{ type: 'string' }],
+    }),
+    defineField({
+      name: 'quizAwarded',
+      title: 'Spice quiz points already awarded',
+      type: 'boolean',
+      initialValue: false,
+    }),
   ],
   preview: {
     select: { title: 'name', subtitle: 'phone', points: 'points' },

@@ -243,6 +243,48 @@ async function main() {
     defaultPrepMinutes: 15,
   });
 
+  await client.createIfNotExists({
+    _id: 'engagement-settings',
+    _type: 'engagementSettings',
+    wifiName: 'SmartQR-Guest',
+    wifiPassword: 'bistro-guest',
+    bankName: 'Habib Bank',
+    accountTitle: 'Smart QR Bistro',
+    accountNumber: 'PK00SMAR0000001234567890',
+    pointsPerUnit: 1,
+    quizQuestions: [
+      {
+        _key: 'q1',
+        _type: 'quizQuestion',
+        question: 'Which chili is usually the mildest?',
+        options: ['Habanero', 'Bell pepper', 'Ghost pepper', 'Scotch bonnet'],
+        correctIndex: 1,
+        points: 5,
+      },
+      {
+        _key: 'q2',
+        _type: 'quizQuestion',
+        question: 'What does “al dente” describe?',
+        options: [
+          'A very spicy sauce',
+          'Pasta cooked firm to the bite',
+          'A dessert wine',
+          'Food served raw',
+        ],
+        correctIndex: 1,
+        points: 5,
+      },
+      {
+        _key: 'q3',
+        _type: 'quizQuestion',
+        question: 'Which spice is the main heat in a classic curry paste?',
+        options: ['Cinnamon', 'Chili', 'Vanilla', 'Saffron'],
+        correctIndex: 1,
+        points: 5,
+      },
+    ],
+  });
+
   // 2. Stations (3)
   for (const station of STATIONS) {
     await client.createOrReplace({
@@ -468,7 +510,7 @@ async function main() {
     });
   }
 
-  console.log('\nSeeded successfully: 1 settings, 3 stations, 4 categories, 15 dishes, 10 tables, 6 orders.');
+  console.log('\nSeeded successfully: 1 settings, 1 engagementSettings, 3 stations, 4 categories, 15 dishes, 10 tables, 6 orders.');
   console.log('\nTable QR tokens:');
   for (const t of seededTables) {
     console.log(`  ${t.label.padEnd(8)} | token: ${t.token} | ${appUrl}/t/${t.token}`);

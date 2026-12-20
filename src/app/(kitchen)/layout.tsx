@@ -16,7 +16,7 @@ export default async function KitchenLayout({
       <header className="sticky top-0 z-20 border-b bg-background px-6 py-3">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Link href="/kitchen" className="text-base font-semibold">
+            <Link href="/kitchen" className="font-serif text-lg font-semibold">
               Kitchen
             </Link>
             <Badge variant="outline">{session.role}</Badge>

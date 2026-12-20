@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { requireStaff } from '@/lib/auth';
 import { canTransition } from '@/lib/order-status';
+import { requirePaymentStaff } from '@/lib/payments/staff-guard';
 import { getWriteClient } from '@/sanity/lib/client';
 import {
+  OPEN_BILL_REQUESTS_BY_TABLE_QUERY,
   PAYMENT_BY_ID_QUERY,
   PAYMENT_ORDER_BY_ID_QUERY,
 } from '@/sanity/lib/queries.b';
@@ -80,7 +81,9 @@ export async function PATCH(
   }
 
   try {
-    const staff = await requireStaff();
+    const staffResult = await requirePaymentStaff();
+    if ('response' in staffResult) return staffResult.response;
+    const staff = staffResult.session;
     const writeClient = getWriteClient();
     const rawPayment = await writeClient.fetch<unknown>(PAYMENT_BY_ID_QUERY, {
       id: parsedId.data,
@@ -160,6 +163,23 @@ export async function PATCH(
         'PAYMENT_CHANGED',
         'The payment changed while it was being confirmed. Refresh and try again.'
       );
+    }
+
+    const remaining = await writeClient.fetch<Array<{ _id: string }>>(
+      `*[_type == "order" && table._ref == $tableId && status == "served" && paymentStatus != "paid"]{ _id }`,
+      { tableId: payment.tableId }
+    );
+    if ((remaining ?? []).length === 0) {
+      const billRequests = await writeClient.fetch<Array<{ _id: string }>>(
+        OPEN_BILL_REQUESTS_BY_TABLE_QUERY,
+        { tableId: payment.tableId }
+      );
+      for (const requestDoc of billRequests ?? []) {
+        await writeClient
+          .patch(requestDoc._id)
+          .set({ status: 'resolved', resolvedAt: confirmedAt })
+          .commit();
+      }
     }
 
     return confirmedResponse(false);

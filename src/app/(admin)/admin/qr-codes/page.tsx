@@ -1,4 +1,5 @@
 import { QrSheet, type QrTable } from '@/components/staff/QrSheet';
+import { tableQrUrl } from '@/lib/app-url';
 import { requireStaff } from '@/lib/auth';
 import { qrSvg } from '@/lib/qr-svg';
 import { client } from '@/sanity/lib/client';
@@ -6,13 +7,6 @@ import { ACTIVE_TABLES_QUERY } from '@/sanity/lib/queries.shared';
 import type { Table } from '@/types';
 
 export const dynamic = 'force-dynamic';
-
-function appUrl(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(
-    /\/$/,
-    ''
-  );
-}
 
 export default async function QrCodesPage() {
   await requireStaff('admin');
@@ -26,9 +20,8 @@ export default async function QrCodesPage() {
     console.error('[qr-codes] failed to load tables', error);
   }
 
-  const base = appUrl();
   const sheet: QrTable[] = tables.map((table) => {
-    const url = `${base}/t/${table.token}`;
+    const url = tableQrUrl(table.token);
     return {
       id: table._id,
       label: table.label,

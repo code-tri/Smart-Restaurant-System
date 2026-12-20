@@ -30,7 +30,7 @@ export default async function StaffLoginPage({ searchParams }: PageProps) {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center p-6">
       <Card>
         <CardHeader>
-          <CardTitle>Staff login</CardTitle>
+          <CardTitle className="font-serif">Staff login</CardTitle>
           <CardDescription>
             Enter the PIN for waiter, kitchen, or admin.
           </CardDescription>

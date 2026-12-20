@@ -40,7 +40,7 @@ export default async function GuestWelcomePage({ params }: PageProps) {
         <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
           {title}
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-serif text-3xl font-semibold tracking-tight">
           Welcome! Ready to order?
         </h1>
         <p className="text-muted-foreground">

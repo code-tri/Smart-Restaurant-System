@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/order-status.test.ts",
+    "test": "node --experimental-strip-types --test tests/order-status.test.ts tests/split.test.ts",
     "seed:fixtures": "node --experimental-strip-types --env-file-if-exists=.env.local sanity/seed/fixtures.ts"
   },
   "dependencies": {

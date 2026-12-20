@@ -3,6 +3,7 @@ import { GuestFloatingActions } from '@/components/slots/GuestFloatingActions';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getGuestNav } from '@/config/nav';
+import { ensureEngagementSettings } from '@/lib/ensure-engagement';
 import { getTableByToken } from '@/lib/table';
 
 export default async function GuestTableLayout({
@@ -20,7 +21,7 @@ export default async function GuestTableLayout({
       <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-4">
         <Card>
           <CardHeader>
-            <CardTitle>Invalid table QR code</CardTitle>
+            <CardTitle className="font-serif">Invalid table QR code</CardTitle>
             <CardDescription>
               This table link is expired, inactive, or could not be found. Please ask a staff member
               for assistance.
@@ -34,24 +35,30 @@ export default async function GuestTableLayout({
     );
   }
 
+  try {
+    await ensureEngagementSettings();
+  } catch (error) {
+    console.error('[guest] could not ensure engagement settings', error);
+  }
+
   const navItems = getGuestNav(table.token);
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-background">
-      <header className="sticky top-0 z-20 border-b bg-background/95 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-border/80 bg-background/90 px-4 py-3 backdrop-blur">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-sm font-semibold leading-tight">Smart QR Restaurant</p>
+            <p className="font-serif text-base font-semibold leading-tight">Smart QR Bistro</p>
             <p className="text-xs text-muted-foreground">Welcome to {table.label}</p>
           </div>
           <Badge variant="secondary">Table {table.number}</Badge>
         </div>
-        <nav className="mt-2 flex gap-2 overflow-x-auto pb-1">
+        <nav className="mt-3 flex gap-2 overflow-x-auto pb-1">
           {navItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="shrink-0 rounded-md border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              className="shrink-0 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
             >
               {item.label}
             </Link>
@@ -59,7 +66,7 @@ export default async function GuestTableLayout({
         </nav>
       </header>
 
-      <main className="flex-1 p-4">{children}</main>
+      <main className="flex-1 px-4 py-5 pb-36">{children}</main>
 
       <GuestFloatingActions tableToken={table.token} tableId={table._id} />
     </div>

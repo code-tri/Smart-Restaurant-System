@@ -166,13 +166,18 @@ export function BillView({
   }
 
   return (
-    <section className="space-y-5 px-4 pb-8">
+    <section className="space-y-5 pb-2">
       <div>
-        <h1 className="text-xl font-semibold">Your bill</h1>
+        <h1 className="font-serif text-2xl font-semibold">Your bill</h1>
         <p className="text-sm text-muted-foreground">
-          Items from served, unpaid orders at this table.
+          Items from served orders at this table. Staff confirm every payment.
         </p>
       </div>
+      {orders.some((order) => order.paymentStatus === 'awaiting_confirmation') ? (
+        <p className="rounded-xl border bg-secondary px-4 py-3 text-sm">
+          Bank transfer submitted. Staff will confirm once the money arrives.
+        </p>
+      ) : null}
 
       {orders.length === 0 ? (
         <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
@@ -181,7 +186,7 @@ export function BillView({
       ) : (
         <div className="space-y-4">
           {orders.map((order) => (
-            <article key={order._id} className="rounded-lg border p-4">
+            <article key={order._id} className="rounded-2xl border bg-card p-4">
               <h2 className="mb-3 text-sm font-semibold">{order.orderNumber}</h2>
               <ul className="space-y-3">
                 {order.items.map((item, index) => (
@@ -262,7 +267,7 @@ export function BillView({
         </label>
       </div>
 
-      <div className="space-y-2 rounded-lg bg-muted p-4 text-sm">
+      <div className="space-y-2 rounded-2xl bg-secondary p-4 text-sm">
         <div className="flex justify-between">
           <span>Tip ({tipPercent}%)</span>
           <span className="tabular-nums">{formatMoney(split.tip, currency)}</span>
@@ -318,7 +323,7 @@ export function BillView({
         <section
           role="region"
           aria-label="Bank transfer payment details"
-          className="space-y-4 rounded-lg border p-4"
+          className="space-y-4 rounded-2xl border bg-card p-4"
         >
           <h2 className="font-semibold">Bank transfer details</h2>
           {orders.length > 1 ? (

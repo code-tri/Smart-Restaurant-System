@@ -1,5 +1,16 @@
 import type { Metadata } from 'next';
+import { Fraunces, Source_Sans_3 } from 'next/font/google';
 import './globals.css';
+
+const sans = Source_Sans_3({
+  subsets: ['latin'],
+  variable: '--font-sans',
+});
+
+const serif = Fraunces({
+  subsets: ['latin'],
+  variable: '--font-serif',
+});
 
 export const metadata: Metadata = {
   title: 'Smart QR Restaurant',
@@ -13,7 +24,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-background text-foreground antialiased">
+      <body
+        className={`${sans.variable} ${serif.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
+      >
         {children}
       </body>
     </html>

@@ -38,10 +38,24 @@ export interface BillOrderItem {
 export interface BillOrder {
   _id: string;
   orderNumber: string;
+  paymentStatus?: 'unpaid' | 'awaiting_confirmation' | 'paid';
+  paidAt?: string | null;
+  paymentMethod?: string | null;
   items: BillOrderItem[];
   subtotal: number;
   tax: number;
   total: number;
+}
+
+export interface WifiDetails {
+  wifiName: string;
+  wifiPassword: string;
+}
+
+export interface ReviewRecord {
+  _id: string;
+  rating: number;
+  orderId: string;
 }
 
 export interface BankTransferDetails {

@@ -30,12 +30,20 @@ type FloorOrder = {
   paymentStatus: string;
 };
 
+type PayableOrder = {
+  _id: string;
+  orderNumber: string;
+  total: number;
+  paymentStatus: string;
+};
+
 type FloorTable = {
   _id: string;
   number: number;
   label: string;
   seats: number;
   orders: FloorOrder[];
+  payableOrders: PayableOrder[];
   requests: FloorRequest[];
   pendingTransfers: Array<{ _id: string }>;
 };
@@ -91,6 +99,8 @@ function FloorMapContent({
 }) {
   const { data, error } = useLiveQuery<FloorMapData>(FLOOR_MAP_QUERY);
   const [busyRequests, setBusyRequests] = useState<Set<string>>(new Set());
+  const [busyTables, setBusyTables] = useState<Set<string>>(new Set());
+  const [payMethodFor, setPayMethodFor] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [flashingTables, setFlashingTables] = useState<Set<string>>(new Set());
   const seenRequestIds = useRef<Set<string> | null>(null);
@@ -161,6 +171,82 @@ function FloorMapContent({
     }
   }
 
+  async function markPaid(tableId: string, method: 'cash' | 'card') {
+    setActionError(null);
+    setBusyTables((current) => new Set(current).add(tableId));
+    try {
+      const response = await fetch('/api/payments/mark-paid', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tableId, method }),
+      });
+      const result: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message =
+          typeof result === 'object' &&
+          result !== null &&
+          'error' in result &&
+          typeof result.error === 'object' &&
+          result.error !== null &&
+          'message' in result.error &&
+          typeof result.error.message === 'string'
+            ? result.error.message
+            : 'Could not mark this table as paid.';
+        throw new Error(message);
+      }
+      setPayMethodFor(null);
+      onRequestUpdated();
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Could not mark this table as paid.'
+      );
+    } finally {
+      setBusyTables((current) => {
+        const next = new Set(current);
+        next.delete(tableId);
+        return next;
+      });
+    }
+  }
+
+  async function confirmTransfers(table: FloorTable) {
+    setActionError(null);
+    setBusyTables((current) => new Set(current).add(table._id));
+    try {
+      for (const payment of table.pendingTransfers) {
+        const response = await fetch(
+          `/api/payments/${encodeURIComponent(payment._id)}/confirm`,
+          { method: 'PATCH' }
+        );
+        const result: unknown = await response.json().catch(() => null);
+        if (!response.ok) {
+          const message =
+            typeof result === 'object' &&
+            result !== null &&
+            'error' in result &&
+            typeof result.error === 'object' &&
+            result.error !== null &&
+            'message' in result.error &&
+            typeof result.error.message === 'string'
+              ? result.error.message
+              : 'Could not confirm the transfer.';
+          throw new Error(message);
+        }
+      }
+      onRequestUpdated();
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Could not confirm the transfer.'
+      );
+    } finally {
+      setBusyTables((current) => {
+        const next = new Set(current);
+        next.delete(table._id);
+        return next;
+      });
+    }
+  }
+
   if (error) {
     return <p role="alert">Could not load the floor map: {error.message}</p>;
   }
@@ -195,6 +281,9 @@ function FloorMapContent({
           {data.tables.map((table) => {
             const status = getTableStatus(table);
             const revenue = table.orders.reduce((sum, order) => sum + order.total, 0);
+            const canMarkPaid = (table.payableOrders ?? []).length > 0;
+            const canConfirm = table.pendingTransfers.length > 0;
+            const tableBusy = busyTables.has(table._id);
 
             return (
               <Card
@@ -241,7 +330,7 @@ function FloorMapContent({
                               {request.status}
                             </span>
                           </div>
-                          {request.responseSeconds !== undefined && (
+                          {typeof request.responseSeconds === 'number' && (
                             <p className="text-xs text-muted-foreground">
                               Response time: {request.responseSeconds}s
                             </p>
@@ -270,16 +359,54 @@ function FloorMapContent({
                   )}
 
                   <div className="space-y-2 border-t pt-3">
-                    <div className="flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" disabled title="TODO: enable after payment API B4">
-                        Mark paid (Cash/Card)
-                      </Button>
-                      <Button size="sm" variant="outline" disabled title="TODO: enable after payment API B4">
-                        Confirm transfer
-                      </Button>
-                    </div>
+                    {payMethodFor === table._id ? (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          disabled={tableBusy}
+                          onClick={() => void markPaid(table._id, 'cash')}
+                        >
+                          Cash
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={tableBusy}
+                          onClick={() => void markPaid(table._id, 'card')}
+                        >
+                          Card
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={tableBusy}
+                          onClick={() => setPayMethodFor(null)}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={!canMarkPaid || tableBusy}
+                          onClick={() => setPayMethodFor(table._id)}
+                        >
+                          Mark paid (Cash/Card)
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={!canConfirm || tableBusy}
+                          onClick={() => void confirmTransfers(table)}
+                        >
+                          Confirm transfer
+                        </Button>
+                      </div>
+                    )}
                     <p className="text-xs text-muted-foreground">
-                      Payment actions will be available in B4.
+                      Confirm only after cash/card is collected, or after the transfer
+                      appears in the bank.
                     </p>
                   </div>
                 </CardContent>

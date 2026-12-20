@@ -16,7 +16,7 @@ export default async function AdminLayout({
       <header className="sticky top-0 z-20 border-b bg-background px-6 py-3 print:hidden">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Link href="/admin/qr-codes" className="text-base font-semibold">
+            <Link href="/admin/qr-codes" className="font-serif text-lg font-semibold">
               Admin
             </Link>
             <Badge variant="outline">{session.role}</Badge>
@@ -27,6 +27,18 @@ export default async function AdminLayout({
               className="text-sm text-muted-foreground hover:underline"
             >
               Orders
+            </Link>
+            <Link
+              href="/staff/floor"
+              className="text-sm text-muted-foreground hover:underline"
+            >
+              Floor
+            </Link>
+            <Link
+              href="/admin/analytics"
+              className="text-sm text-muted-foreground hover:underline"
+            >
+              Analytics
             </Link>
             <span className="text-xs text-muted-foreground">{session.name}</span>
             <form action={logoutStaff}>

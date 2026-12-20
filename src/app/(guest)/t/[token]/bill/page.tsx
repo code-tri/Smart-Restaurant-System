@@ -5,8 +5,11 @@ import { InvalidToken } from '@/components/guest/InvalidToken';
 import { getTableByToken } from '@/lib/table';
 import { client } from '@/sanity/lib/client';
 import { MENU_SETTINGS_QUERY } from '@/sanity/lib/queries.a';
-import { BILL_ORDERS_BY_TABLE_QUERY } from '@/sanity/lib/queries.b';
-import type { BillOrder } from '@/types/engagement';
+import {
+  BILL_ORDERS_BY_TABLE_QUERY,
+  ENGAGEMENT_PAYMENT_SETTINGS_QUERY,
+} from '@/sanity/lib/queries.b';
+import type { BankTransferDetails, BillOrder } from '@/types/engagement';
 import type { RestaurantSettings, Table } from '@/types';
 
 export const metadata: Metadata = {
@@ -40,13 +43,20 @@ export default async function GuestBillPage({ params }: PageProps) {
 
   let orders: BillOrder[];
   let currency: string;
+  let bankDetails: BankTransferDetails;
   try {
-    const [billOrders, settings] = await Promise.all([
+    const [billOrders, settings, engagementSettings] = await Promise.all([
       client.fetch<BillOrder[]>(BILL_ORDERS_BY_TABLE_QUERY, { tableId: table._id }),
       client.fetch<BillSettings | null>(MENU_SETTINGS_QUERY),
+      client.fetch<BankTransferDetails | null>(ENGAGEMENT_PAYMENT_SETTINGS_QUERY),
     ]);
     orders = billOrders;
     currency = settings?.currency || FALLBACK_CURRENCY;
+    bankDetails = engagementSettings ?? {
+      bankName: '',
+      accountTitle: '',
+      accountNumber: '',
+    };
   } catch {
     return (
       <section className="px-4 py-8 text-center">
@@ -58,5 +68,13 @@ export default async function GuestBillPage({ params }: PageProps) {
     );
   }
 
-  return <BillView orders={orders} currency={currency} />;
+  return (
+    <BillView
+      orders={orders}
+      currency={currency}
+      token={token}
+      tableNumber={table.number}
+      bankDetails={bankDetails}
+    />
+  );
 }

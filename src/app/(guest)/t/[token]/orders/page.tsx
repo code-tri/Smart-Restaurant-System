@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowLeft, ReceiptText, ShoppingBag } from 'lucide-react';
+import { ReceiptText } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { InvalidToken } from '@/components/guest/InvalidToken';
@@ -11,7 +11,7 @@ import {
   isInProgress,
   type GuestOrder,
 } from '@/components/guest/orders/order-utils';
-import { resolveGuestTable, tableTitle } from '@/components/guest/resolve-table';
+import { resolveGuestTable } from '@/components/guest/resolve-table';
 import { client } from '@/sanity/lib/client';
 import {
   MENU_SETTINGS_QUERY,
@@ -82,32 +82,11 @@ export default async function GuestOrdersPage({
   const hasActive = orders.some((order) => isInProgress(order.status));
 
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl pb-32">
-      <header className="flex items-center justify-between gap-3 px-4 py-3">
-        <Button asChild variant="ghost" size="sm">
-          <Link href={`${base}/menu`}>
-            <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-            Menu
-          </Link>
-        </Button>
-
-        <div className="min-w-0 text-center">
-          <p className="truncate text-xs uppercase tracking-wide text-muted-foreground">
-            {tableTitle(table)}
-          </p>
-          <h1 className="truncate text-base font-semibold">Your orders</h1>
-        </div>
-
-        <Button asChild variant="outline" size="sm">
-          <Link href={`${base}/cart`}>
-            <ShoppingBag className="mr-1 h-4 w-4" aria-hidden="true" />
-            Cart
-          </Link>
-        </Button>
-      </header>
+    <div className="space-y-4">
+      <h1 className="font-serif text-xl font-semibold">Your orders</h1>
 
       {loadFailed ? (
-        <div className="mx-4 mt-8 flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
           <p className="font-medium">We could not load your orders</p>
           <p className="text-sm text-muted-foreground">
             Please try again, or ask a member of staff for help.
@@ -115,7 +94,7 @@ export default async function GuestOrdersPage({
           <OrdersRefresh hasActive={false} />
         </div>
       ) : orders.length === 0 ? (
-        <div className="mx-4 mt-8 flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-12 text-center">
           <div className="rounded-full bg-muted p-4">
             <ReceiptText
               className="h-8 w-8 text-muted-foreground"
@@ -139,7 +118,7 @@ export default async function GuestOrdersPage({
           <OrdersRefresh hasActive={false} />
         </div>
       ) : (
-        <div className="space-y-4 px-4 py-2">
+        <div className="space-y-4">
           <OrdersRefresh hasActive={hasActive} />
 
           <ul className="space-y-4">
@@ -169,6 +148,6 @@ export default async function GuestOrdersPage({
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

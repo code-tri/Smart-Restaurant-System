@@ -1,12 +1,9 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowLeft, ReceiptText } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
 import { CartView } from '@/components/guest/cart/CartView';
 import { InvalidToken } from '@/components/guest/InvalidToken';
 import { ServiceUnavailable } from '@/components/guest/ServiceUnavailable';
-import { resolveGuestTable, tableTitle } from '@/components/guest/resolve-table';
+import { resolveGuestTable } from '@/components/guest/resolve-table';
 import { client } from '@/sanity/lib/client';
 import { MENU_SETTINGS_QUERY } from '@/sanity/lib/queries.a';
 import type { RestaurantSettings } from '@/types';
@@ -32,8 +29,6 @@ export default async function GuestCartPage({ params }: PageProps) {
   const resolution = await resolveGuestTable(token);
   if (resolution.status === 'invalid') return <InvalidToken />;
   if (resolution.status === 'error') return <ServiceUnavailable />;
-  const { table } = resolution;
-
   let currency = FALLBACK_CURRENCY;
   try {
     const settings = await client.fetch<MenuSettings | null>(MENU_SETTINGS_QUERY);
@@ -43,34 +38,10 @@ export default async function GuestCartPage({ params }: PageProps) {
     console.error('[cart] failed to load settings', error);
   }
 
-  const base = `/t/${encodeURIComponent(token)}`;
-
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl pb-36">
-      <header className="flex items-center justify-between gap-3 px-4 py-3">
-        <Button asChild variant="ghost" size="sm">
-          <Link href={`${base}/menu`}>
-            <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-            Menu
-          </Link>
-        </Button>
-
-        <div className="min-w-0 text-center">
-          <p className="truncate text-xs uppercase tracking-wide text-muted-foreground">
-            {tableTitle(table)}
-          </p>
-          <h1 className="truncate text-base font-semibold">Your cart</h1>
-        </div>
-
-        <Button asChild variant="outline" size="sm">
-          <Link href={`${base}/orders`}>
-            <ReceiptText className="mr-1 h-4 w-4" aria-hidden="true" />
-            Orders
-          </Link>
-        </Button>
-      </header>
-
+    <div className="space-y-4">
+      <h1 className="font-serif text-xl font-semibold">Your cart</h1>
       <CartView token={token} currency={currency} />
-    </main>
+    </div>
   );
 }

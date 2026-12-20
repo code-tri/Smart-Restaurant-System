@@ -158,7 +158,9 @@ export const STAFF_ORDER_BY_ID_QUERY = /* groq */ `
   _id,
   _rev,
   status,
-  orderNumber
+  orderNumber,
+  "stationIds": array::unique(items[].station._ref),
+  "servedStationIds": coalesce(servedStationIds, [])
 }
 `;
 
@@ -189,6 +191,7 @@ export const KITCHEN_TICKETS_QUERY = /* groq */ `
   && !(_id in path("drafts.**"))
   && status in ["approved", "preparing", "ready"]
   && count(items[station._ref == $stationId]) > 0
+  && !($stationId in coalesce(servedStationIds, []))
 ] | order(createdAt asc){
   _id,
   orderNumber,
@@ -197,6 +200,7 @@ export const KITCHEN_TICKETS_QUERY = /* groq */ `
   approvedAt,
   "tableLabel": coalesce(table->label, "Table"),
   "tableNumber": table->number,
+  "stationCount": count(array::unique(items[].station._ref)),
   "items": items[station._ref == $stationId]{
     _key, name, size, spice, qty, note,
     "prepTimeMinutes": coalesce(dish->prepTimeMinutes, 15)

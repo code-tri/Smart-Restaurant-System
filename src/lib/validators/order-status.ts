@@ -19,6 +19,13 @@ export const orderStatusPatchSchema = z
       'rejected',
       'cancelled',
     ]),
+    stationId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(128)
+      .regex(/^[A-Za-z0-9._-]+$/, 'Invalid station id')
+      .optional(),
   })
   .strict();
 

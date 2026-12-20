@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canTransition, ORDER_STATUS_LIST } from '../src/lib/order-status.ts';
+import {
+  canTransition,
+  ORDER_STATUS_LIST,
+  remainingStationIds,
+  uniqueStationIds,
+} from '../src/lib/order-status.ts';
 
 test('allowed order status transitions succeed', () => {
   assert.equal(canTransition('pending', 'approved'), true);
@@ -29,4 +34,11 @@ test('skipped, backward, and terminal transitions are rejected', () => {
       assert.equal(canTransition(terminal, target), false);
     }
   }
+});
+
+test('multi-station orders stay open until every station is served', () => {
+  const stations = uniqueStationIds(['grill', 'bar', 'grill', null, '']);
+  assert.deepEqual(stations, ['grill', 'bar']);
+  assert.deepEqual(remainingStationIds(stations, ['grill']), ['bar']);
+  assert.deepEqual(remainingStationIds(stations, ['grill', 'bar']), []);
 });

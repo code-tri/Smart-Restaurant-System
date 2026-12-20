@@ -25,10 +25,15 @@ export default async function StaffLayout({
           </div>
           <nav className="flex flex-wrap items-center gap-2">
             {staffNav
-              .filter(
-                (item) =>
-                  session.role === 'admin' || !item.href.startsWith('/admin')
-              )
+              .filter((item) => {
+                if (session.role !== 'admin' && item.href.startsWith('/admin')) {
+                  return false;
+                }
+                if (session.role === 'waiter' && item.href.startsWith('/kitchen')) {
+                  return false;
+                }
+                return true;
+              })
               .map((item) => (
               <Link
                 key={item.href}

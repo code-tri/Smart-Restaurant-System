@@ -33,6 +33,7 @@ type KitchenTicket = {
   approvedAt?: string;
   tableLabel: string;
   tableNumber?: number;
+  stationCount?: number;
   items: KitchenItem[];
 };
 
@@ -48,11 +49,11 @@ const NEXT_LABEL: Partial<Record<OrderStatus, string>> = {
   ready: 'Mark served',
 };
 
-async function patchStatus(id: string, status: OrderStatus) {
+async function patchStatus(id: string, status: OrderStatus, stationId: string) {
   const response = await fetch(`/api/orders/${encodeURIComponent(id)}/status`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({ status, stationId }),
   });
   const result: unknown = await response.json().catch(() => null);
   if (!response.ok) {
@@ -106,7 +107,7 @@ export function KitchenBoard({
     setActionError(null);
     setBusyId(ticket._id);
     try {
-      await patchStatus(ticket._id, next);
+      await patchStatus(ticket._id, next, stationId);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Could not update the ticket.');
     } finally {
@@ -175,13 +176,21 @@ export function KitchenBoard({
                     ))}
                   </ul>
                   {nextLabel ? (
-                    <Button
-                      className="w-full"
-                      disabled={busyId === ticket._id}
-                      onClick={() => void advance(ticket)}
-                    >
-                      {nextLabel}
-                    </Button>
+                    <div className="space-y-2">
+                      {ticket.status === 'ready' && (ticket.stationCount ?? 1) > 1 ? (
+                        <p className="text-xs text-muted-foreground">
+                          Marks this station served. The order stays open until
+                          every station is done.
+                        </p>
+                      ) : null}
+                      <Button
+                        className="w-full"
+                        disabled={busyId === ticket._id}
+                        onClick={() => void advance(ticket)}
+                      >
+                        {nextLabel}
+                      </Button>
+                    </div>
                   ) : null}
                 </CardContent>
               </Card>

@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowLeft } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { InvalidToken } from '@/components/guest/InvalidToken';
@@ -11,7 +10,7 @@ import {
   isInProgress,
   type GuestOrder,
 } from '@/components/guest/orders/order-utils';
-import { resolveGuestTable, tableTitle } from '@/components/guest/resolve-table';
+import { resolveGuestTable } from '@/components/guest/resolve-table';
 import { GuestWaitingPanel } from '@/components/slots/GuestWaitingPanel';
 import { client } from '@/sanity/lib/client';
 import {
@@ -67,30 +66,16 @@ export default async function GuestOrderStatusPage({ params }: PageProps) {
   const base = `/t/${encodeURIComponent(token)}`;
 
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl pb-32">
-      <header className="flex items-center justify-between gap-3 px-4 py-3">
-        <Button asChild variant="ghost" size="sm">
-          <Link href={`${base}/orders`}>
-            <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-            Orders
-          </Link>
-        </Button>
-        <div className="min-w-0 text-center">
-          <p className="truncate text-xs uppercase tracking-wide text-muted-foreground">
-            {tableTitle(table)}
-          </p>
-          <h1 className="truncate text-base font-semibold">Order status</h1>
-        </div>
-        <span className="w-16" />
-      </header>
+    <div className="space-y-4">
+      <h1 className="font-serif text-xl font-semibold">Order status</h1>
 
       {loadFailed ? (
-        <div className="mx-4 mt-8 space-y-3 rounded-xl border border-dashed px-6 py-12 text-center">
+        <div className="space-y-3 rounded-xl border border-dashed px-6 py-12 text-center">
           <p className="font-medium">We could not load this order</p>
           <OrdersRefresh hasActive={false} />
         </div>
       ) : !order ? (
-        <div className="mx-4 mt-8 space-y-3 rounded-xl border border-dashed px-6 py-12 text-center">
+        <div className="space-y-3 rounded-xl border border-dashed px-6 py-12 text-center">
           <p className="font-medium">Order not found</p>
           <p className="text-sm text-muted-foreground">
             This order is not on your table, or the link is out of date.
@@ -100,7 +85,7 @@ export default async function GuestOrderStatusPage({ params }: PageProps) {
           </Button>
         </div>
       ) : (
-        <div className="space-y-4 px-4 py-2">
+        <div className="space-y-4">
           <OrdersRefresh hasActive={isInProgress(order.status)} />
           <ul>
             <OrderCard order={order} currency={currency} highlighted />
@@ -117,6 +102,6 @@ export default async function GuestOrderStatusPage({ params }: PageProps) {
           ) : null}
         </div>
       )}
-    </main>
+    </div>
   );
 }

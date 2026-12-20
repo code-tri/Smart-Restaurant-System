@@ -66,7 +66,7 @@ export default async function GuestTableLayout({
         </nav>
       </header>
 
-      <main className="flex-1 px-4 py-5 pb-36">{children}</main>
+      <main className="flex-1 px-4 py-5 pb-44">{children}</main>
 
       <GuestFloatingActions tableToken={table.token} tableId={table._id} />
     </div>

@@ -157,6 +157,14 @@ export const orderSchema = defineType({
       type: 'datetime',
     }),
     defineField({
+      name: 'servedStationIds',
+      title: 'Stations that marked served',
+      type: 'array',
+      of: [{ type: 'string' }],
+      description:
+        'Kitchen stations that finished their tickets. The order becomes served only after every station is listed.',
+    }),
+    defineField({
       name: 'paymentStatus',
       title: 'Payment Status',
       type: 'string',

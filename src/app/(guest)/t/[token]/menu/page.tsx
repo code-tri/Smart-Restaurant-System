@@ -1,13 +1,10 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowLeft, ReceiptText, ShoppingBag } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
 import { InvalidToken } from '@/components/guest/InvalidToken';
 import { ServiceUnavailable } from '@/components/guest/ServiceUnavailable';
 import { MenuView } from '@/components/guest/menu/MenuView';
 import type { MenuDish } from '@/components/guest/menu/menu-utils';
-import { resolveGuestTable, tableTitle } from '@/components/guest/resolve-table';
+import { resolveGuestTable } from '@/components/guest/resolve-table';
 import { client } from '@/sanity/lib/client';
 import {
   MENU_CATEGORIES_QUERY,
@@ -41,8 +38,6 @@ export default async function GuestMenuPage({ params }: PageProps) {
   const resolution = await resolveGuestTable(token);
   if (resolution.status === 'invalid') return <InvalidToken />;
   if (resolution.status === 'error') return <ServiceUnavailable />;
-  const { table } = resolution;
-
   let categories: Category[] = [];
   let dishes: MenuDish[] = [];
   let settings: MenuSettings | null = null;
@@ -62,46 +57,13 @@ export default async function GuestMenuPage({ params }: PageProps) {
     loadFailed = true;
   }
 
-  const basePath = `/t/${encodeURIComponent(token)}`;
-  const title = tableTitle(table);
   const currency = settings?.currency || FALLBACK_CURRENCY;
 
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl pb-36">
-      <header className="flex items-center justify-between gap-3 px-4 py-3">
-        <Button asChild variant="ghost" size="sm">
-          <Link href={basePath}>
-            <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-            Back
-          </Link>
-        </Button>
-
-        <div className="min-w-0 text-center">
-          {settings?.restaurantName ? (
-            <p className="truncate text-xs uppercase tracking-wide text-muted-foreground">
-              {settings.restaurantName}
-            </p>
-          ) : null}
-          <h1 className="truncate text-base font-semibold">{title}</h1>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button asChild variant="outline" size="icon" aria-label="My orders">
-            <Link href={`${basePath}/orders`}>
-              <ReceiptText className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link href={`${basePath}/cart`}>
-              <ShoppingBag className="mr-1 h-4 w-4" aria-hidden="true" />
-              Cart
-            </Link>
-          </Button>
-        </div>
-      </header>
-
+    <div className="space-y-4">
+      <h1 className="font-serif text-xl font-semibold">Menu</h1>
       {loadFailed ? (
-        <div className="mx-4 mt-8 flex flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-12 text-center">
           <p className="font-medium">The menu is temporarily unavailable</p>
           <p className="text-sm text-muted-foreground">
             Please refresh the page, or ask a member of staff for help.
@@ -115,6 +77,6 @@ export default async function GuestMenuPage({ params }: PageProps) {
           currency={currency}
         />
       )}
-    </main>
+    </div>
   );
 }

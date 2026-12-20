@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server';
 
 import { getStaffSession } from '@/lib/auth';
 import { roleCanAccess } from '@/lib/staff-session';
-import { canTransition } from '@/lib/order-status';
+import {
+  canTransition,
+  remainingStationIds,
+  uniqueStationIds,
+} from '@/lib/order-status';
 import {
   orderIdSchema,
   orderStatusPatchSchema,
@@ -109,6 +113,8 @@ export async function PATCH(request: Request, context: RouteContext) {
       _rev: string;
       status: OrderStatus;
       orderNumber: string;
+      stationIds?: Array<string | null>;
+      servedStationIds?: string[];
     } | null>(STAFF_ORDER_BY_ID_QUERY, { id: idParsed.data });
 
     if (!existing) {
@@ -131,10 +137,76 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     const now = new Date().toISOString();
-    const patch: Record<string, string> = { status: parsed.data.status };
+    const patch: Record<string, unknown> = { status: parsed.data.status };
     if (parsed.data.status === 'approved') patch.approvedAt = now;
     if (parsed.data.status === 'ready') patch.readyAt = now;
-    if (parsed.data.status === 'served') patch.servedAt = now;
+
+    if (parsed.data.status === 'served') {
+      const stationIds = uniqueStationIds(existing.stationIds ?? []);
+      const servedStationIds = uniqueStationIds(existing.servedStationIds ?? []);
+      const stationId = parsed.data.stationId;
+      const kitchenMustNameStation =
+        session.role === 'kitchen' || Boolean(stationId);
+
+      if (kitchenMustNameStation) {
+        if (!stationId) {
+          return fail(
+            400,
+            'STATION_REQUIRED',
+            'Mark this station served from its kitchen screen.'
+          );
+        }
+        if (!stationIds.includes(stationId)) {
+          return fail(
+            403,
+            'STATION_MISMATCH',
+            'This station has no dishes on that order.'
+          );
+        }
+        if (servedStationIds.includes(stationId)) {
+          return NextResponse.json(
+            {
+              order: {
+                _id: existing._id,
+                status: existing.status,
+                orderNumber: existing.orderNumber,
+              },
+              replayed: true,
+            },
+            { headers: NO_STORE }
+          );
+        }
+
+        const nextServed = [...servedStationIds, stationId];
+        const remaining = remainingStationIds(stationIds, nextServed);
+        if (remaining.length > 0) {
+          const updated = await writeClient
+            .patch(existing._id)
+            .ifRevisionId(existing._rev)
+            .set({ servedStationIds: nextServed })
+            .commit();
+
+          return NextResponse.json(
+            {
+              order: {
+                _id: updated._id,
+                status: existing.status,
+                orderNumber: existing.orderNumber,
+              },
+              replayed: false,
+              waitingForStations: remaining.length,
+            },
+            { headers: NO_STORE }
+          );
+        }
+
+        patch.servedStationIds = nextServed;
+      } else if (stationIds.length > 0) {
+        patch.servedStationIds = stationIds;
+      }
+
+      patch.servedAt = now;
+    }
 
     const updated = await writeClient
       .patch(existing._id)

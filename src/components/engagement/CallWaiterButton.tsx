@@ -1,7 +1,9 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { useCart } from '@/hooks/useCart';
 import { useLiveQuery } from '@/hooks/useLiveQuery';
 import { OPEN_SERVICE_REQUEST_QUERY } from '@/sanity/lib/queries.b';
 
@@ -13,8 +15,12 @@ interface CallWaiterButtonProps {
 type OpenRequest = { _id: string; status: 'open' | 'acknowledged' } | null;
 
 export function CallWaiterButton({ tableToken, tableId }: CallWaiterButtonProps) {
+  const pathname = usePathname();
+  const { totalItems, hydrated } = useCart(tableToken);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cartBarVisible =
+    hydrated && totalItems > 0 && pathname.endsWith('/menu');
 
   // Polls every 3s, so the button resets by itself once staff resolve the request.
   const { data: openRequest } = useLiveQuery<OpenRequest>(OPEN_SERVICE_REQUEST_QUERY, {
@@ -53,7 +59,13 @@ export function CallWaiterButton({ tableToken, tableId }: CallWaiterButtonProps)
       : 'Call Waiter';
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md flex-col items-end gap-2 px-4">
+    <div
+      className={`pointer-events-none fixed inset-x-0 z-40 mx-auto flex max-w-md flex-col items-end gap-2 px-4 ${
+        cartBarVisible
+          ? 'bottom-[calc(6.75rem+env(safe-area-inset-bottom))]'
+          : 'bottom-[calc(1.25rem+env(safe-area-inset-bottom))]'
+      }`}
+    >
       {error ? (
         <p className="pointer-events-auto rounded-md bg-destructive px-3 py-1.5 text-xs text-white shadow">
           {error}

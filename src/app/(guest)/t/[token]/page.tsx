@@ -31,7 +31,7 @@ export default async function GuestWelcomePage({ params }: PageProps) {
   const base = `/t/${encodeURIComponent(token)}`;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-6 px-6 text-center">
+    <div className="mx-auto flex flex-col items-center justify-center gap-6 py-8 text-center">
       <div className="rounded-full bg-primary/10 p-4">
         <UtensilsCrossed className="h-8 w-8 text-primary" aria-hidden="true" />
       </div>
@@ -57,6 +57,6 @@ export default async function GuestWelcomePage({ params }: PageProps) {
           <Link href={`${base}/orders`}>My orders</Link>
         </Button>
       </div>
-    </main>
+    </div>
   );
 }

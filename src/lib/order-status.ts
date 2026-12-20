@@ -29,3 +29,19 @@ export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   }
   return allowed.includes(to);
 }
+
+export function uniqueStationIds(
+  stationIds: ReadonlyArray<string | null | undefined>
+): string[] {
+  return Array.from(
+    new Set(stationIds.filter((id): id is string => Boolean(id && id.trim())))
+  );
+}
+
+export function remainingStationIds(
+  stationIds: readonly string[],
+  servedStationIds: readonly string[]
+): string[] {
+  const served = new Set(servedStationIds);
+  return uniqueStationIds(stationIds).filter((id) => !served.has(id));
+}

@@ -22,7 +22,7 @@ export function CartBar({ token, currency }: Props) {
       <Link
         href={`/t/${encodeURIComponent(token)}/cart`}
         aria-label={`View cart, ${totalItems} ${totalItems === 1 ? 'item' : 'items'}, ${formatMoney(subtotal, currency)}`}
-        className="pointer-events-auto mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground shadow-lg transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground shadow-lg transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         <span className="flex items-center gap-2 font-medium">
           <span className="relative">

@@ -1,22 +1,36 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { UtensilsCrossed } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
-import { sanityImageUrl } from '../menu/menu-utils';
+import {
+  FALLBACK_DISH_IMAGE,
+  localDishImageSrc,
+  sizedDishImageUrl,
+} from './menu-utils';
 
 type Props = {
   url?: string | null;
   alt: string;
   width: number;
   className?: string;
+  slug?: string | null;
+  dishId?: string | null;
 };
 
-export function DishImage({ url, alt, width, className }: Props) {
+export function DishImage({ url, alt, width, className, slug, dishId }: Props) {
+  const localSrc = localDishImageSrc({ slug, dishId, name: alt });
+  const primary = url?.trim() ? sizedDishImageUrl(url.trim(), width) : localSrc;
+  const [src, setSrc] = useState(primary);
   const [failed, setFailed] = useState(false);
 
-  if (!url || failed) {
+  useEffect(() => {
+    setSrc(primary);
+    setFailed(false);
+  }, [primary]);
+
+  if (failed) {
     return (
       <div
         className={cn(
@@ -34,11 +48,21 @@ export function DishImage({ url, alt, width, className }: Props) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={sanityImageUrl(url, width)}
+      src={src}
       alt={alt}
       loading="lazy"
       decoding="async"
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (src !== localSrc) {
+          setSrc(localSrc);
+          return;
+        }
+        if (src !== FALLBACK_DISH_IMAGE) {
+          setSrc(FALLBACK_DISH_IMAGE);
+          return;
+        }
+        setFailed(true);
+      }}
       className={cn('object-cover', className)}
     />
   );

@@ -33,6 +33,8 @@ export function DishCard({ dish, currency, onSelect }: Props) {
     >
       <DishImage
         url={dish.imageUrl}
+        slug={dish.slug}
+        dishId={dish._id}
         alt={dish.imageAlt ?? dish.name}
         width={240}
         className="h-24 w-24 shrink-0 rounded-lg"

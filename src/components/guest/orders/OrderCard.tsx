@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { DishImage } from '@/components/guest/menu/DishImage';
 import { spiceLabel } from '@/components/guest/menu/menu-utils';
 import { LocalTime } from './LocalTime';
 import { OrderStatusBadge, PaymentStatusBadge } from './OrderBadges';
@@ -92,7 +93,15 @@ export function OrderCard({
               key={item._key ?? `${item.name}-${index}`}
               className="flex items-start justify-between gap-3 p-3 text-sm"
             >
-              <div className="min-w-0">
+              <DishImage
+                url={item.imageUrl}
+                slug={item.slug}
+                dishId={item.dishId}
+                alt={item.name}
+                width={160}
+                className="h-14 w-14 shrink-0 rounded-lg"
+              />
+              <div className="min-w-0 flex-1">
                 <p className="font-medium">
                   {item.qty} × {item.name}
                 </p>

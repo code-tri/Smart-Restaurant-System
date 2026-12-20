@@ -112,6 +112,8 @@ function DishDetailBody({
     <div className="pb-6">
       <DishImage
         url={dish.imageUrl}
+        slug={dish.slug}
+        dishId={dish._id}
         alt={dish.imageAlt ?? dish.name}
         width={900}
         className="aspect-[16/10] w-full"

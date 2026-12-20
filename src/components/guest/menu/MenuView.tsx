@@ -12,6 +12,7 @@ import { DishCard } from './DishCard';
 import { DishDetailSheet } from './DishDetailSheet';
 import {
   allergenLabel,
+  localDishImageSrc,
   normalizeKey,
   type DishSelection,
   type MenuDish,
@@ -130,7 +131,13 @@ export function MenuView({ token, categories, dishes, currency }: Props) {
         sizeLabel: selection.size,
         spiceLevel: selection.spice,
         notes: selection.notes,
-        imageUrl: selection.dish.imageUrl ?? undefined,
+        imageUrl:
+          selection.dish.imageUrl ??
+          localDishImageSrc({
+            slug: selection.dish.slug,
+            dishId: selection.dish._id,
+            name: selection.dish.name,
+          }),
       },
       selection.quantity
     );

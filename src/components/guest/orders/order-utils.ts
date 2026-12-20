@@ -9,6 +9,9 @@ export type GuestOrderItem = {
   /** Integer minor units, as stored by the server in A4. */
   unitPrice: number;
   note?: string | null;
+  dishId?: string | null;
+  slug?: string | null;
+  imageUrl?: string | null;
 };
 
 export type GuestOrder = {

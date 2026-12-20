@@ -20,9 +20,7 @@ export default function HomePage() {
           <Button asChild>
             <Link href="/staff/orders">Staff Portal</Link>
           </Button>
-          <Button variant="outline" asChild>
-            <Link href="/studio">Open Sanity Studio</Link>
-          </Button>
+          
         </CardContent>
       </Card>
     </main>

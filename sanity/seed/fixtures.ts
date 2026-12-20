@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { createReadStream, existsSync } from 'node:fs';
+import path from 'node:path';
 import { createClient } from '@sanity/client';
 
 const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID?.trim();
@@ -224,6 +226,22 @@ const DISHES = [
 
 const TAX_RATE_BPS = 1000; // 10%
 
+async function uploadDishImage(slug: string, alt: string) {
+  const filePath = path.join(process.cwd(), 'public', 'images', 'dishes', `${slug}.jpg`);
+  if (!existsSync(filePath)) return undefined;
+
+  const asset = await client.assets.upload('image', createReadStream(filePath), {
+    filename: `${slug}.jpg`,
+    contentType: 'image/jpeg',
+  });
+
+  return {
+    _type: 'image' as const,
+    alt,
+    asset: { _type: 'reference' as const, _ref: asset._id },
+  };
+}
+
 function buildOrderTotals(items: Array<{ unitPrice: number; qty: number }>) {
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
   const tax = Math.round((subtotal * TAX_RATE_BPS) / 10000);
@@ -309,8 +327,10 @@ async function main() {
     });
   }
 
-  // 4. Dishes (15)
+  // 4. Dishes (15). Local photos live in public/images/dishes and are also
+  // uploaded so Sanity image URLs stay in sync after a reseed.
   for (const dish of DISHES) {
+    const image = await uploadDishImage(dish.slug, dish.name);
     await client.createOrReplace({
       _id: dish._id,
       _type: 'dish',
@@ -321,6 +341,7 @@ async function main() {
       station: { _type: 'reference', _ref: dish.stationId },
       price: dish.price,
       ...(dish.sizes ? { sizes: dish.sizes } : {}),
+      ...(image ? { image } : {}),
       allergens: dish.allergens,
       spiceLevels: dish.spiceLevels,
       available: true,

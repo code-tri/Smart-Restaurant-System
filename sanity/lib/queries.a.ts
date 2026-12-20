@@ -109,7 +109,12 @@ export const ORDERS_BY_TABLE_QUERY = /* groq */ `
   "tax": coalesce(tax, 0),
   total,
   createdAt,
-  "items": coalesce(items[]{ _key, name, size, spice, qty, unitPrice, note }, [])
+  "items": coalesce(items[]{
+    _key, name, size, spice, qty, unitPrice, note,
+    "dishId": dish._ref,
+    "slug": dish->slug.current,
+    "imageUrl": dish->image.asset->url
+  }, [])
 }
 `;
 
@@ -125,7 +130,12 @@ export const GUEST_ORDER_BY_ID_QUERY = /* groq */ `
   total,
   createdAt,
   "tableId": table._ref,
-  "items": coalesce(items[]{ _key, name, size, spice, qty, unitPrice, note }, [])
+  "items": coalesce(items[]{
+    _key, name, size, spice, qty, unitPrice, note,
+    "dishId": dish._ref,
+    "slug": dish->slug.current,
+    "imageUrl": dish->image.asset->url
+  }, [])
 }
 `;
 

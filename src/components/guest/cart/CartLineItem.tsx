@@ -49,6 +49,7 @@ export function CartLineItem({
       <div className="flex gap-3">
         <DishImage
           url={item.imageUrl}
+          dishId={item.dishId}
           alt={item.name}
           width={160}
           className="h-16 w-16 shrink-0 rounded-lg"

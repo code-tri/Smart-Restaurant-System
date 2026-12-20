@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { spiceLabel } from '@/components/guest/menu/menu-utils';
@@ -15,6 +17,7 @@ type Props = {
   order: GuestOrder;
   currency: string;
   highlighted?: boolean;
+  detailHref?: string;
 };
 
 function Progress({ status }: { status: GuestOrder['status'] }) {
@@ -42,7 +45,12 @@ function Progress({ status }: { status: GuestOrder['status'] }) {
   );
 }
 
-export function OrderCard({ order, currency, highlighted = false }: Props) {
+export function OrderCard({
+  order,
+  currency,
+  highlighted = false,
+  detailHref,
+}: Props) {
   const meta = ORDER_STATUS_META[order.status] ?? UNKNOWN_STATUS_META;
 
   return (
@@ -124,6 +132,14 @@ export function OrderCard({ order, currency, highlighted = false }: Props) {
           <dd className="tabular-nums">{formatMoney(order.total, currency)}</dd>
         </div>
       </dl>
+      {detailHref ? (
+        <Link
+          href={detailHref}
+          className="inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          View live status
+        </Link>
+      ) : null}
     </li>
   );
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireStaff } from '@/lib/auth';
+import { getStaffSession } from '@/lib/auth';
 import { getTableByToken } from '@/lib/table';
 import { getWriteClient } from '@/sanity/lib/client';
 import {
@@ -77,6 +77,11 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const session = await getStaffSession();
+  if (!session) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   let json: unknown;
   try {
     json = await request.json();
@@ -90,7 +95,6 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    await requireStaff();
     const writeClient = getWriteClient();
     const existing = await writeClient.fetch<
       (Pick<ServiceRequest, '_id' | 'type' | 'status' | 'createdAt' | 'acknowledgedAt' | 'resolvedAt' | 'responseSeconds'>) | null

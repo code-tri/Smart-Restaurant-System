@@ -112,3 +112,94 @@ export const ORDERS_BY_TABLE_QUERY = /* groq */ `
   "items": coalesce(items[]{ _key, name, size, spice, qty, unitPrice, note }, [])
 }
 `;
+
+// Guest order detail. Pass { id: string }. Caller must check table._ref.
+export const GUEST_ORDER_BY_ID_QUERY = /* groq */ `
+*[_type == "order" && _id == $id && !(_id in path("drafts.**"))][0]{
+  _id,
+  orderNumber,
+  status,
+  "paymentStatus": coalesce(paymentStatus, "unpaid"),
+  subtotal,
+  "tax": coalesce(tax, 0),
+  total,
+  createdAt,
+  "tableId": table._ref,
+  "items": coalesce(items[]{ _key, name, size, spice, qty, unitPrice, note }, [])
+}
+`;
+
+// Staff live board: open kitchen/service orders, oldest first.
+export const STAFF_ORDERS_QUERY = /* groq */ `
+*[
+  _type == "order"
+  && !(_id in path("drafts.**"))
+  && status in ["pending", "approved", "preparing", "ready", "served"]
+] | order(createdAt asc){
+  _id,
+  _rev,
+  orderNumber,
+  status,
+  "paymentStatus": coalesce(paymentStatus, "unpaid"),
+  total,
+  createdAt,
+  approvedAt,
+  "tableLabel": coalesce(table->label, "Table"),
+  "tableNumber": table->number,
+  "items": coalesce(items[]{
+    _key, name, size, spice, qty, note,
+    "stationName": station->name
+  }, [])
+}
+`;
+
+export const STAFF_ORDER_BY_ID_QUERY = /* groq */ `
+*[_type == "order" && _id == $id][0]{
+  _id,
+  _rev,
+  status,
+  orderNumber
+}
+`;
+
+export const STATIONS_QUERY = /* groq */ `
+*[_type == "station" && !(_id in path("drafts.**"))]
+  | order(coalesce(sortOrder, 999) asc, name asc){
+    _id,
+    name,
+    "slug": slug.current,
+    description
+  }
+`;
+
+// Pass { slug: string }.
+export const STATION_BY_SLUG_QUERY = /* groq */ `
+*[_type == "station" && slug.current == $slug && !(_id in path("drafts.**"))][0]{
+  _id,
+  name,
+  "slug": slug.current,
+  description
+}
+`;
+
+// Kitchen tickets for one station. Pass { stationId: string }.
+export const KITCHEN_TICKETS_QUERY = /* groq */ `
+*[
+  _type == "order"
+  && !(_id in path("drafts.**"))
+  && status in ["approved", "preparing", "ready"]
+  && count(items[station._ref == $stationId]) > 0
+] | order(createdAt asc){
+  _id,
+  orderNumber,
+  status,
+  createdAt,
+  approvedAt,
+  "tableLabel": coalesce(table->label, "Table"),
+  "tableNumber": table->number,
+  "items": items[station._ref == $stationId]{
+    _key, name, size, spice, qty, note,
+    "prepTimeMinutes": coalesce(dish->prepTimeMinutes, 15)
+  }
+}
+`;

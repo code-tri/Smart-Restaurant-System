@@ -60,7 +60,7 @@ export function OrderPlaced({ token, currency, order }: Props) {
 
       <div className="space-y-2">
         <Button asChild size="lg" className="w-full">
-          <Link href={`${base}/orders?placed=${encodeURIComponent(order.orderId)}`}>
+          <Link href={`${base}/order/${encodeURIComponent(order.orderId)}`}>
             Track my order
           </Link>
         </Button>
